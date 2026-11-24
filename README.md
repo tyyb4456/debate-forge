@@ -1,82 +1,89 @@
-# **`🧠 Debate AI System`**
+# DebateAI — AI Debate Training Platform
 
-An AI-powered debate training platform that helps users sharpen their argumentation skills through real-time, intelligent debate sessions. The system uses a multi-agent LangGraph pipeline on the backend and a modern React frontend with live streaming.
+An AI-powered debate training app: a FastAPI + LangGraph backend that runs multi-agent debates, and a React + Vite frontend that chats with them in real time, shows live agent insights, and tracks your argument-strength growth.
 
----
-
-## **`✨ Features`**
+## ✨ Features
 
 - **Multi-Agent AI Pipeline** — Moderator, Argument Analyzer, Researcher, Socratic Questioner, Devil's Advocate, and Growth Tracker agents working in concert
-- **Real-Time Streaming** — SSE (Server-Sent Events) stream AI responses and live agent insights token by token
+- **Real-Time Streaming** — SSE (Server-Sent Events) streams AI tokens plus per-agent insights (status, `agent_output` events)
 - **Growth Tracking** — Tracks argument strength, fallacy detection, skill level, and progression across sessions
 - **Session History** — Resume previous debates, view past turns, and review performance breakdowns
-- **Adaptive Difficulty** — Casual, Standard, and Expert modes that adjust AI challenge level
+- **Adaptive Difficulty** — Casual, Standard, and Expert modes that adjust the AI challenge level
+- **Profile & Achievements** — Skill level, skill trend, preferred difficulty, and earned badges on the Profile page
 - **PostgreSQL Persistence** — All sessions, turns, fallacies, and user stats are stored in a relational database
 
----
-
-## **`🏗️ Project Structure`**
+## 🏗️ Project Structure
 
 ```
 .
-├── debate-app/          # FastAPI backend
-│   ├── main.py
-│   ├── graph_builder.py
-│   ├── state.py
-│   ├── config/
-│   │   ├── settings.py
-│   │   └── database.py
-│   ├── api/
-│   │   ├── models.py
-│   │   └── routes/
-│   │       ├── debate.py
-│   │       ├── streaming.py
-│   │       ├── history.py
-│   │       └── health.py
-│   ├── nodes/
-│   │   ├── moderator_agent.py
-│   │   ├── argument_analyzer_agent.py
-│   │   ├── research_agent.py
-│   │   ├── socratic_questioner_agent.py
-│   │   ├── devils_advocate_agent.py
-│   │   └── growth_tracker_agent.py
-│   ├── database/
-│   │   └── models.py
-│   ├── services/
-│   │   └── debate_service.py
-│   └── utils/
-│       └── logger.py
+├── backend/                          # FastAPI + LangGraph backend
+│   ├── app/
+│   │   ├── main.py                   # FastAPI app + routers
+│   │   ├── api/
+│   │   │   ├── schemas.py
+│   │   │   └── routes/
+│   │   │       ├── debate.py         # POST /start, /message, /end
+│   │   │       ├── streaming.py      # SSE endpoints
+│   │   │       ├── history.py        # user profile/history endpoints
+│   │   │       └── health.py         # GET /health
+│   │   ├── config/
+│   │   │   ├── settings.py           # Pydantic settings (env vars)
+│   │   │   └── database.py           # Async engine + session factory
+│   │   ├── graph/
+│   │   │   ├── graph_builder.py      # LangGraph StateGraph
+│   │   │   ├── state.py
+│   │   │   ├── llm.py                # xKiro LLM factory
+│   │   │   └── nodes/
+│   │   │       ├── moderator_agent.py
+│   │   │       ├── argument_analyzer_agent.py
+│   │   │       ├── research_agent.py
+│   │   │       ├── socratic_questioner_agent.py
+│   │   │   ├── growth_tracker_agent.py
+│   │   │   ├── devils_advocate_agent.py
+│   │   ├── database/models.py        # SQLAlchemy ORM models
+│   │   ├── services/debate_service.py
+│   │   └── utils/logger.py
+│   ├── requirements.txt
+│   ├── pyproject.toml
+│   └── uv.lock
 │
-└── debate-ui/           # React + Vite frontend
-    ├── index.html
-    ├── vite.config.js
-    ├── package.json
-    └── src/
-        ├── main.jsx
-        ├── App.jsx
-        ├── pages/
-        │   ├── Landing.jsx
-        │   └── Debate.jsx
-        ├── components/
-        │   ├── AgentInsightsPanel.jsx
-        │   └── PreviousDebatesSidebar.jsx
-        └── services/
-            └── debateService.js
+├── frontend/                         # React + Vite frontend
+│   ├── index.html                    # <title>DebateAI — Sharpen Your Arguments</title>
+│   ├── vite.config.js
+│   ├── eslint.config.js
+│   ├── package.json
+│   ├── public/vite.svg
+│   └── src/
+│       ├── App.jsx                   # Routes: /, /debate/:sessionId, /profile
+│       ├── main.jsx, index.css
+│       ├── pages/
+│       │   ├── Landing.jsx
+│       │   ├── Debate.jsx
+│       │   └── Profile.jsx
+│       ├── components/
+│       │   ├── AgentInsightsPanel.jsx
+│       │   ├── PreviousDebatesSidebar.jsx
+│       │   └── NameSetupModal.jsx
+│       └── services/
+│           ├── api.js
+│           └── debateService.js
+│
+├── docker-compose.yml                # PostgreSQL container (debate_ai_db)
+├── README.md
+└── .gitignore
 ```
 
----
-
-## **`🔧 Tech Stack`**
+## 🛠️ Tech Stack
 
 ### Backend
 | Layer | Technology |
 |---|---|
 | Framework | FastAPI |
 | AI Orchestration | LangGraph + LangChain |
-| LLM | Anthropic Claude (via `langchain`) |
+| LLM | LangChain chat models via the xKiro OpenAI-compatible gateway (`backend/app/graph/llm.py`) |
 | Database | PostgreSQL (async via SQLAlchemy + asyncpg) |
 | Streaming | SSE via `sse-starlette` |
-| Config | Pydantic Settings |
+| Config | Pydantic Settings (`backend/.env`) |
 
 ### Frontend
 | Layer | Technology |
@@ -88,74 +95,61 @@ An AI-powered debate training platform that helps users sharpen their argumentat
 | HTTP Client | Axios |
 | Icons | Lucide React |
 
----
+## 🚀 Quick Start
 
-## Getting Started
-
-### Prerequisites
-
-- Python 3.11+
-- Node.js 18+
-- PostgreSQL 14+
-
----
-
-### Backend Setup
+### 1. Backend
 
 ```bash
-cd debate-app
+cd backend
 
 # Create and activate a virtual environment
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+# Windows: venv\Scripts\activate
+source venv/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt
 ```
 
-Create a `.env` file in `debate-app/`:
+Create `backend/.env` (see the [Environment Variables](#environment-variables) table):
 
 ```env
 APP_NAME=Debate AI System
 ENVIRONMENT=development
 DEBUG=True
-
 DATABASE_URL=postgresql+asyncpg://your_user:your_password@localhost:5432/debate_ai
-
-ANTHROPIC_API_KEY=your_anthropic_api_key_here
-
+XKIRO_API_KEY=your_xkiro_api_key_here
 CORS_ORIGINS=http://localhost:5173,http://localhost:3000
-
 SECRET_KEY=your-secret-key-change-in-production
 ```
 
 Run the backend:
 
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-API docs will be available at: [http://localhost:8000/docs](http://localhost:8000/docs)
+API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
 
----
-
-### Frontend Setup
+### 2. Frontend
 
 ```bash
-cd debate-ui
-
-# Install dependencies
+cd frontend
 npm install
-
-# Start the dev server
 npm run dev
 ```
 
 The app will be available at: [http://localhost:5173](http://localhost:5173)
 
----
+### 3. PostgreSQL with Docker
 
-## 🤖 Agent Architecture
+From the repo root:
+
+```bash
+docker compose up -d postgres
+```
+
+## 🔧 Agent Architecture
 
 The backend uses a **LangGraph StateGraph** where each node is a specialized AI agent. The **Moderator** is the entry point and routes to other agents based on the user's input.
 
@@ -185,8 +179,6 @@ Moderator ───────────────────────�
 | **Devil's Advocate** | Constructs strong counter-arguments against the user's position |
 | **Growth Tracker** | Tracks performance over time; generates a full feedback report at debate end |
 
----
-
 ## 📡 API Endpoints
 
 ### Debate
@@ -194,35 +186,23 @@ Moderator ───────────────────────�
 |---|---|---|
 | `POST` | `/api/debate/start` | Start a new debate session |
 | `POST` | `/api/debate/message` | Send a message (non-streaming) |
-| `GET` | `/api/debate/stream` | Stream AI response via SSE |
 | `POST` | `/api/debate/end` | Explicitly end a debate |
+| `GET` | `/api/debate/stream/{session_id}?user_input=...` | Stream AI response via SSE (token + `agent_output` + `status` events) |
+| `GET` | `/api/debate/stream-health` | Streaming health check |
 
 ### User History
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/user/{user_id}/debates` | List all debates for a user |
-| `GET` | `/api/user/{user_id}/stats` | Get aggregate user stats |
-| `GET` | `/api/user/{user_id}/growth` | Get skill growth trajectory |
-| `GET` | `/api/user/debate/{session_id}/turns` | Get all turns for a session |
+| `GET` | `/api/user/{user_id}/profile` | Full profile payload (stats, achievements, growth trajectory) |
+| `PATCH` | `/api/user/{user_id}/update` | Update username/email |
+| `GET` | `/api/user/{user_id}/history` | List recent debates for the sidebar/history tab |
+| `GET` | `/api/user/debate/{session_id}/turns` | Get all saved turns for a session |
 
 ### Health
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/health` | Health check |
-
----
-
-## 🗃️ Database Schema
-
-The PostgreSQL database has four core tables:
-
-- **`users`** — User accounts and aggregate skill stats
-- **`debate_sessions`** — Per-session metadata, difficulty, status, and final performance metrics
-- **`turns`** — Individual user/AI message pairs with agent outputs stored as JSONB
-- **`fallacies`** — Detected logical fallacies linked to specific turns
-- **`achievements`** — Earned badges and milestones per user
-
----
+| `GET` | `/health` | Health check (verifies database connection) |
+| `GET` | `/` | Root endpoint — returns API version info |
 
 ## 🖥️ Frontend Pages
 
@@ -240,31 +220,45 @@ The PostgreSQL database has four core tables:
   - Devil's Advocate (counter-arguments)
 - End debate to receive a full growth report with skill progression
 
----
+### Profile (`/profile`)
+- User stats (total debates, completed debates, argument strength, performance breakdown)
+- Skill level and skill trend
+- Achievements list
+- Preferred difficulty and recent debates
 
 ## ⚙️ Environment Variables
 
 | Variable | Description | Default |
 |---|---|---|
-| `DATABASE_URL` | PostgreSQL async connection string | — |
-| `ANTHROPIC_API_KEY` | Anthropic API key for Claude | — |
-| `CORS_ORIGINS` | Comma-separated list of allowed origins | `http://localhost:5173` |
+| `APP_NAME` | App name | `Debate AI System` |
+| `DATABASE_URL` | PostgreSQL async connection string | `postgresql+asyncpg://user:pass@localhost:5432/debate_ai` |
+| `XKIRO_API_KEY` | API key for the xKiro OpenAI-compatible LLM gateway (required for the chat model) | — |
+| `XKIRO_BASE_URL` | xKiro base URL | `https://api.xkiro.com/v1` |
+| `XKIRO_MODEL` | xKiro model id | `mistralai/mistral-large-2512` |
+| `ANTHROPIC_API_KEY` | Anthropic API key setting (see `backend/app/graph/llm.py`) | — |
+| `CORS_ORIGINS` | Comma-separated list of allowed origins | `http://localhost:3000,http://localhost:5173,http://localhost:5174` |
 | `ENVIRONMENT` | `development` or `production` | `development` |
 | `DEBUG` | Enable SQLAlchemy query logging | `True` |
-| `SECRET_KEY` | JWT secret key | — |
-
----
+| `LOG_LEVEL` | Logging level | `INFO` |
+| `SECRET_KEY` | JWT secret key (optional) | `your-secret-key-change-in-production` |
 
 ## 📦 Building for Production
 
 ### Backend
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
 ```
 
 ### Frontend
 ```bash
-cd debate-ui
+cd frontend
 npm run build
 ```
 
+The built assets land in `frontend/dist/` (already present in the repo).
+
+## 🔄 Development Notes
+
+- Backend code style follows the layout documented above; run tests with your preferred tooling (`pytest`, if added).
+- Frontend: run `npm run lint` (ESLint) and `npm run build` to type-check/verify before committing.
+- The backend uses an async LangGraph workflow with an in-memory checkpointer; Postgres is the source of truth for persisted history (`debate_sessions`, `turns`, `fallacies`, `users`, `achievements`).
