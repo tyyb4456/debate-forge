@@ -111,8 +111,16 @@ async def get_debate_turns(
     )
     turns = result.scalars().all()
 
+    session_result = await db.execute(
+        select(DebateSession).where(DebateSession.session_id == session_id)
+    )
+    session = session_result.scalar_one_or_none()
+
     return {
         "session_id": session_id,
+        "topic": session.topic if session else None,
+        "difficulty": session.difficulty if session else None,
+        "status": session.status if session else None,
         "turns": [
             {
                 "turn_id": str(turn.turn_id),

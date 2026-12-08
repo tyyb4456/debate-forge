@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { API_ROOT, DUMMY_USER_ID } from '../services/config';
 import {
   ArrowLeft,
   Trophy,
@@ -24,8 +25,6 @@ import {
 
 const PRIMARY = 'var(--color-ap-ink)';
 const MUTED = 'var(--color-ap-muted)';
-const DUMMY_USER_ID = '8f3c2e7b-6b4a-4c9a-9e6f-2d5c1a8f7e42';
-const BASE = 'http://127.0.0.1:8000/api/user';
 
 const KICKER =
   'text-[11px] font-semibold uppercase leading-tight tracking-[0.18em] text-ap-muted';
@@ -62,7 +61,14 @@ function MiniBarChart({ data }) {
   const CHART_HEIGHT = 88;
 
   return (
-    <div className="flex items-end gap-[7px]" style={{ height: `${CHART_HEIGHT}px` }}>
+    <div
+      role="img"
+      aria-label={`Argument strength across ${data.length} debate${
+        data.length === 1 ? '' : 's'
+      }`}
+      className="flex items-end gap-[7px]"
+      style={{ height: `${CHART_HEIGHT}px` }}
+    >
       {data.map((d, i) => {
         const strength = d.argument_strength;
         const barHeight =
@@ -92,9 +98,10 @@ function MiniBarChart({ data }) {
             </div>
 
             <div
-              className="w-full max-w-[44px] rounded-t-[2px] transition-[height] duration-500"
+              className="w-full max-w-[44px] origin-bottom rounded-t-[2px] transition-transform duration-500"
               style={{
-                height: `${barHeight}px`,
+                height: '100%',
+                transform: `scaleY(${barHeight / CHART_HEIGHT})`,
                 backgroundColor: strength != null ? color : 'var(--color-ap-line)',
               }}
             />
@@ -139,7 +146,11 @@ function SkillRing({ skill = 0.5, label = 'Intermediate' }) {
   const dash = (pct / 100) * circ;
 
   return (
-    <div className="flex flex-col items-center gap-2.5">
+    <div
+      role="img"
+      aria-label={`Skill ${pct} out of 100 — ${label}`}
+      className="flex flex-col items-center gap-2.5"
+    >
       <div className="relative h-[124px] w-[124px]">
         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
           <circle
@@ -181,6 +192,7 @@ function SkillRing({ skill = 0.5, label = 'Intermediate' }) {
 
 // ─── Performance donut ────────────────────────────────────────────────────────
 function PerfBreakdown({ breakdown }) {
+  breakdown = breakdown || {};
   const entries = [
     { key: 'excellent', color: 'var(--color-ap-mint)', label: 'Excellent' },
     { key: 'good', color: 'var(--color-ap-blue)', label: 'Good' },
@@ -192,7 +204,13 @@ function PerfBreakdown({ breakdown }) {
     return <p className="text-sm text-ap-muted">No completed debates yet.</p>;
 
   return (
-    <div className="flex w-full flex-col gap-2.5">
+    <div
+      role="img"
+      aria-label={`Performance breakdown: ${entries
+        .map((e) => `${e.label} ${breakdown[e.key] || 0}`)
+        .join(', ')}`}
+      className="flex w-full flex-col gap-2.5"
+    >
       {entries.map(({ key, color, label }) => {
         const val = breakdown[key] || 0;
         const pct = total > 0 ? Math.round((val / total) * 100) : 0;
@@ -203,9 +221,9 @@ function PerfBreakdown({ breakdown }) {
             </span>
             <div className="clay-track h-2 flex-1 overflow-hidden">
               <Motion.div
-                className="h-full rounded-full"
-                initial={{ width: 0 }}
-                animate={{ width: `${pct}%` }}
+                className="h-full w-full origin-left rounded-full"
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: pct / 100 }}
                 transition={{ duration: 0.8, ease: 'easeOut' }}
                 style={{ backgroundColor: color }}
               />
@@ -243,7 +261,7 @@ export default function Profile() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(`${BASE}/${DUMMY_USER_ID}/profile`);
+        const res = await fetch(`${API_ROOT}/user/${DUMMY_USER_ID}/profile`);
         if (!res.ok) throw new Error(`${res.status}`);
         setProfile(await res.json());
       } catch {
@@ -283,7 +301,14 @@ export default function Profile() {
       </div>
     );
 
-  const { user, stats, achievements, recent_debates, growth_trajectory } = profile;
+  const user = profile.user || {};
+  const stats = profile.stats || {};
+  const achievements = profile.achievements || {};
+  const recent_debates = profile.recent_debates || [];
+  const growth_trajectory = profile.growth_trajectory || [];
+  const achievementList = achievements.list ?? [];
+  const achievementTotal = achievements.total ?? 0;
+  const skillTrend = stats.skill_trend ?? 'insufficient_data';
   const tabs = ['overview', 'achievements', 'history'];
 
   const handleSaveName = async () => {
@@ -291,9 +316,7 @@ export default function Profile() {
     if (!trimmed) return;
     setSavingName(true);
     try {
-      const res = await fetch(
-        `http://127.0.0.1:8000/api/user/${DUMMY_USER_ID}/update`,
-        {
+      const res = await fetch(`${API_ROOT}/user/${DUMMY_USER_ID}/update`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: trimmed }),
@@ -352,7 +375,7 @@ export default function Profile() {
           className="clay grid overflow-hidden min-[900px]:grid-cols-[minmax(0,1.55fr)_minmax(240px,0.75fr)]"
         >
           <div className="flex min-w-0 items-center gap-5 p-6 sm:p-9 max-[700px]:flex-col max-[700px]:items-start">
-          <div className="venom-eye inline-flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-[20px] font-display text-3xl font-semibold tracking-[-0.03em] text-ap-ink">
+          <div className="inline-flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-[20px] border border-ap-accent/25 bg-ap-surface font-display text-3xl font-semibold tracking-[-0.03em] text-ap-ink shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
             {(user.username || 'D').charAt(0).toUpperCase()}
           </div>
 
@@ -410,10 +433,12 @@ export default function Profile() {
               </p>
               <p className="mt-1 text-[11px] text-ap-muted">
                 Member since{' '}
-                {new Date(user.member_since).toLocaleDateString('en-US', {
-                  month: 'long',
-                  year: 'numeric',
-                })}
+                {user.member_since
+                  ? new Date(user.member_since).toLocaleDateString('en-US', {
+                      month: 'long',
+                      year: 'numeric',
+                    })
+                  : '—'}
               </p>
             </div>
           </div>
@@ -424,12 +449,21 @@ export default function Profile() {
         </Motion.div>
 
         {/* ── Tabs ── */}
-        <div className="clay-inset my-7 flex gap-1 p-1.5">
+        <div
+          role="tablist"
+          aria-label="Profile sections"
+          className="clay-inset my-7 flex gap-1 p-1.5"
+        >
           {tabs.map((t) => (
             <button
               key={t}
+              type="button"
+              role="tab"
+              id={`tab-${t}`}
+              aria-selected={activeTab === t}
+              aria-controls={`panel-${t}`}
               onClick={() => setActiveTab(t)}
-              className={`h-[38px] flex-1 rounded-ap-sm px-3 text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors max-[480px]:px-1.5 max-[480px]:text-[10px] ${
+              className={`h-11 flex-1 rounded-ap-sm px-3 text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors max-[480px]:px-1.5 max-[480px]:text-[10px] ${
                 activeTab === t ? 'clay-panel-sm bg-ap-panel text-ap-panel-ink'
                   : 'text-ap-muted hover:text-ap-ink'
               }`}
@@ -444,6 +478,9 @@ export default function Profile() {
           {activeTab === 'overview' && (
             <Motion.div
               key="overview"
+              role="tabpanel"
+              id="panel-overview"
+              aria-labelledby="tab-overview"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
@@ -475,7 +512,7 @@ export default function Profile() {
                 <StatCard
                   label="Fallacies"
                   value={stats.total_fallacies}
-                  sub={`${stats.avg_fallacies_per_debate.toFixed(1)} per debate`}
+                  sub={`${(stats.avg_fallacies_per_debate ?? 0).toFixed(1)} per debate`}
                   icon={Target}
                   accent="var(--color-ap-peach)"
                 />
@@ -490,12 +527,12 @@ export default function Profile() {
                 <div className="flex flex-col clay p-5">
                   <p className={`${KICKER} mb-4`}>Skill trend</p>
                   <div className="flex items-center gap-2.5">
-                    <TrendIcon trend={stats.skill_trend} />
+                    <TrendIcon trend={skillTrend} />
                     <span className="text-xl font-bold capitalize tracking-[-0.03em] text-ap-ink">
-                      {stats.skill_trend === 'insufficient_data'
+                      {skillTrend === 'insufficient_data'
                         ? 'Not enough data yet'
-                        : stats.skill_trend.charAt(0).toUpperCase() +
-                          stats.skill_trend.slice(1)}
+                        : skillTrend.charAt(0).toUpperCase() +
+                          skillTrend.slice(1)}
                     </span>
                     {stats.improvement_percentage != null && (
                       <span
@@ -526,8 +563,8 @@ export default function Profile() {
                     </span>
                   </div>
                   <p className="mt-auto border-t border-ap-line pt-3.5 text-sm text-ap-muted">
-                    {achievements.total} achievement
-                    {achievements.total !== 1 ? 's' : ''} earned
+                    {achievementTotal} achievement
+                    {achievementTotal !== 1 ? 's' : ''} earned
                   </p>
                 </div>
               </div>
@@ -546,11 +583,14 @@ export default function Profile() {
           {activeTab === 'achievements' && (
             <Motion.div
               key="achievements"
+              role="tabpanel"
+              id="panel-achievements"
+              aria-labelledby="tab-achievements"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
             >
-              {achievements.list.length === 0 ? (
+              {achievementList.length === 0 ? (
                 <div className="clay flex flex-col items-center gap-2.5 px-6 py-14 text-center">
                   <div className="mb-1 clay-sm inline-flex h-[52px] w-[52px] items-center justify-center text-ap-gold">
                     <Star size={26} />
@@ -571,7 +611,7 @@ export default function Profile() {
                 </div>
               ) : (
                 <div className="grid gap-3.5 min-[900px]:grid-cols-2">
-                  {achievements.list.map((a, i) => {
+                  {achievementList.map((a, i) => {
                     const cfg = getBadgeConfig(a.badge_name);
                     const Icon = cfg.icon;
                     return (
@@ -616,6 +656,9 @@ export default function Profile() {
           {activeTab === 'history' && (
             <Motion.div
               key="history"
+              role="tabpanel"
+              id="panel-history"
+              aria-labelledby="tab-history"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}

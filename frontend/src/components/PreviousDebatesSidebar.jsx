@@ -1,10 +1,10 @@
 // debate-ui/src/components/PreviousDebatesSidebar.jsx
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { X, MessageSquare, Sparkles } from 'lucide-react';
-
-const DUMMY_USER_ID = '8f3c2e7b-6b4a-4c9a-9e6f-2d5c1a8f7e42';
+import { API_ROOT, DUMMY_USER_ID } from '../services/config';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 const KICKER =
   'text-[11px] font-semibold uppercase leading-tight tracking-[0.18em] text-ap-muted';
@@ -13,6 +13,9 @@ function PreviousDebatesSidebar({ isOpen, onClose, onSelectDebate }) {
   const [debates, setDebates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const dialogRef = useRef(null);
+
+  useDialogA11y({ isOpen, onClose, containerRef: dialogRef });
 
   useEffect(() => {
     if (isOpen) fetchDebates();
@@ -23,7 +26,7 @@ function PreviousDebatesSidebar({ isOpen, onClose, onSelectDebate }) {
     setError(null);
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/api/user/${DUMMY_USER_ID}/history?limit=20`
+        `${API_ROOT}/user/${DUMMY_USER_ID}/history?limit=20`
       );
       if (!response.ok) throw new Error('Failed to fetch');
       const data = await response.json();
@@ -84,21 +87,29 @@ function PreviousDebatesSidebar({ isOpen, onClose, onSelectDebate }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-[5px]"
+            className="fixed inset-0 z-[70] bg-black/60"
           />
 
           <Motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="history-title"
+            tabIndex={-1}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 240 }}
-            className="fixed right-0 top-0 z-[80] flex h-full w-full max-w-[420px] flex-col overflow-hidden rounded-l-[2rem] border-l border-ap-line bg-ap-bg font-sans text-ap-ink shadow-[-18px_0_46px_rgba(0,0,0,0.18)] max-[480px]:max-w-full max-[480px]:rounded-l-none"
+            className="fixed right-0 top-0 z-[80] flex h-full w-full max-w-[420px] flex-col overflow-hidden rounded-l-[2rem] border-l border-ap-line bg-ap-bg font-sans text-ap-ink shadow-[-18px_0_46px_rgba(0,0,0,0.18)] outline-none max-[480px]:max-w-full max-[480px]:rounded-l-none"
           >
             {/* Header */}
             <div className="flex shrink-0 items-start justify-between gap-4 border-b border-ap-line px-5 pb-[18px] pt-[22px]">
               <div>
                 <span className={KICKER}>Your history</span>
-                <h2 className="mt-2 text-2xl font-bold leading-none tracking-[-0.035em]">
+                <h2
+                  id="history-title"
+                  className="mt-2 text-2xl font-bold leading-none tracking-[-0.035em]"
+                >
                   Previous debates
                 </h2>
                 <p className="mt-1.5 text-[11px] text-ap-muted">
@@ -109,7 +120,7 @@ function PreviousDebatesSidebar({ isOpen, onClose, onSelectDebate }) {
                 type="button"
                 onClick={onClose}
                 aria-label="Close history"
-                className="clay-icon mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center text-ap-ink"
+                className="clay-icon mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center text-ap-ink"
               >
                 <X size={18} />
               </button>

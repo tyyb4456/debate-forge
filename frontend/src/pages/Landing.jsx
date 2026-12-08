@@ -14,6 +14,7 @@ import {
   User,
 } from 'lucide-react';
 import { debateService } from '../services/debateService';
+import { API_ROOT, DUMMY_USER_ID } from '../services/config';
 import PreviousDebatesSidebar from '../components/PreviousDebatesSidebar';
 import NameSetupModal from '../components/NameSetupModal';
 import VenomButton from '../components/VenomButton';
@@ -57,7 +58,6 @@ const SCORE_ROWS = [
 ];
 
 function Landing() {
-  const DUMMY_USER_ID = '8f3c2e7b-6b4a-4c9a-9e6f-2d5c1a8f7e42';
   const [topic, setTopic] = useState('');
   const [difficulty, setDifficulty] = useState('standard');
   const [loading, setLoading] = useState(false);
@@ -73,9 +73,7 @@ function Landing() {
   useEffect(() => {
     const checkUser = async () => {
       try {
-        const res = await fetch(
-          `http://127.0.0.1:8000/api/user/${DUMMY_USER_ID}/profile`
-        );
+        const res = await fetch(`${API_ROOT}/user/${DUMMY_USER_ID}/profile`);
         const data = await res.json();
         if (!data.user.username) {
           setShowNameModal(true);
@@ -135,11 +133,19 @@ function Landing() {
         transition: { duration: 0.7, ease },
       };
 
-  const reveal = () => ({});
+  const reveal = (delay = 0, amount = 0.3) =>
+    reduceMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 16 },
+          whileInView: { opacity: 1, y: 0 },
+          viewport: { once: true, amount },
+          transition: { duration: 0.5, ease, delay },
+        };
 
   return (
     <div className="min-h-svh overflow-x-clip font-sans text-ap-ink antialiased">
-      <header className="sticky top-0 z-50 border-b border-ap-line/70 bg-ap-bg/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-ap-line/70 bg-ap-bg/95">
         <nav
           className={`${CONTAINER} flex h-[74px] items-center justify-between gap-6 max-[760px]:h-[66px]`}
           aria-label="Main navigation"
@@ -170,7 +176,7 @@ function Landing() {
             <button
               type="button"
               onClick={() => setIsSidebarOpen(true)}
-              className="clay-icon inline-flex h-10 w-10 shrink-0 items-center justify-center text-ap-ink"
+              className="clay-icon inline-flex h-11 w-11 shrink-0 items-center justify-center text-ap-ink"
               aria-label="Debate history"
               title="Debate history"
             >
@@ -179,7 +185,7 @@ function Landing() {
             <button
               type="button"
               onClick={() => navigate('/profile')}
-              className="clay-icon inline-flex h-10 w-10 shrink-0 items-center justify-center text-ap-ink"
+              className="clay-icon inline-flex h-11 w-11 shrink-0 items-center justify-center text-ap-ink"
               aria-label="Your profile"
               title="Your profile"
             >
@@ -459,7 +465,7 @@ function Landing() {
 
                 <div className="clay-inset p-4">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-sm text-ap-muted">Argument score</span>
+                    <span className="text-sm text-ap-muted">Sample score</span>
                     <span className="font-display text-2xl font-semibold tracking-[-0.03em] text-ap-ink">
                       6.7
                       <span className="ml-0.5 text-sm font-medium text-ap-muted">
@@ -510,7 +516,7 @@ function Landing() {
                   </p>
                 </div>
                 <div className="mt-auto flex flex-wrap items-center gap-2">
-                  {['Nature · 2024', 'MIT study', '+12 sources'].map((chip) => (
+                  {['Peer-reviewed', 'Primary sources', 'Cross-checked'].map((chip) => (
                     <span
                       key={chip}
                       className="clay-pill inline-flex h-7 items-center px-3 text-[12px] font-medium text-ap-ink-soft"
@@ -673,7 +679,14 @@ function Landing() {
         <section id="how" className="scroll-mt-[88px] pb-[clamp(72px,11vh,132px)]">
           <div className={CONTAINER}>
             <div className="clay-lg relative overflow-hidden p-[clamp(24px,4vw,56px)]">
-              <div className="pointer-events-none absolute -left-16 -top-24 h-72 w-72 rounded-full bg-ap-accent/8 blur-[100px]" aria-hidden="true" />
+              <div
+                className="pointer-events-none absolute -left-16 -top-24 h-72 w-72 rounded-full"
+                aria-hidden="true"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(220, 222, 216, 0.10), transparent 70%)',
+                }}
+              />
               <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:items-end">
                 <Motion.h2
                   className="m-0 max-w-[16ch] font-display text-ap-head font-semibold leading-[0.95] tracking-[-0.035em]"
@@ -701,7 +714,7 @@ function Landing() {
                     className="relative"
                     {...reveal(i * 0.08, 0.35)}
                   >
-                    <span className="relative z-10 mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-ap-accent/40 bg-ap-bg font-display text-lg font-semibold tabular-nums text-ap-accent shadow-[0_0_24px_rgba(211,162,79,0.18)]">
+                    <span className="relative z-10 mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-ap-accent/40 bg-ap-bg font-display text-lg font-semibold tabular-nums text-ap-accent shadow-[0_0_24px_rgba(220,222,216,0.22)]">
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <h3 className="mb-2 mt-0 font-display text-xl font-semibold leading-tight tracking-[-0.02em] text-ap-ink">
@@ -820,6 +833,7 @@ function Landing() {
           setUsername(name);
           setShowNameModal(false);
         }}
+        onClose={() => setShowNameModal(false)}
       />
     </div>
   );

@@ -1,9 +1,7 @@
 // debate-ui/src/services/debateService.js - ENHANCED VERSION
 
 import api from './api';
-
-// Dummy user ID for now (no auth yet)
-const DUMMY_USER_ID = '8f3c2e7b-6b4a-4c9a-9e6f-2d5c1a8f7e42';
+import { API_ROOT, DUMMY_USER_ID } from './config';
 
 export const debateService = {
   // Start a new debate
@@ -42,83 +40,71 @@ export const debateService = {
 export class DebateStream {
   constructor(sessionId, message, callbacks) {
     const {
-      onToken,           // (token: string) => void
-      onStatus,          // (status: {agent, message}) => void
-      onAgentOutput,     // (agent: string, output: object) => void
-      onComplete,        // (data: object) => void
-      onError,           // (error: Error) => void
+      onToken,        // (token: string) => void
+      onStatus,       // (status: {agent, message}) => void
+      onAgentOutput,  // (agent: string, output: object) => void
+      onComplete,     // (data: object) => void
+      onError,        // (error: Error) => void
     } = callbacks;
 
+    this.eventSource = null;
+    this.settled = false;
+
     const encodedMessage = encodeURIComponent(message);
-    const url = `http://127.0.0.1:8000/api/debate/stream/${sessionId}?user_input=${encodedMessage}`;
-    
-    this.eventSource = new EventSource(url);
-    
-    // ========================================================================
-    // EVENT: TOKEN (AI response word-by-word)
-    // ========================================================================
-    this.eventSource.addEventListener('token', (e) => {
+    const url = `${API_ROOT}/debate/stream/${sessionId}?user_input=${encodedMessage}`;
+    const es = new EventSource(url);
+    this.eventSource = es;
+
+    // Token: AI response text, streamed.
+    es.addEventListener('token', (e) => {
       if (onToken) onToken(e.data);
     });
-    
-    // ========================================================================
-    // EVENT: STATUS (which agent is working)
-    // ========================================================================
-    this.eventSource.addEventListener('status', (e) => {
+
+    // Status: which agent is currently working.
+    es.addEventListener('status', (e) => {
       try {
         const data = JSON.parse(e.data);
-        // data = { status: "processing", agent: "analyzer", message: "Examining..." }
         if (onStatus) onStatus(data);
       } catch (error) {
         console.error('Failed to parse status event:', error);
       }
     });
-    
-    // ========================================================================
-    // EVENT: AGENT_OUTPUT (structured insights from each agent) ⭐ NEW!
-    // ========================================================================
-    this.eventSource.addEventListener('agent_output', (e) => {
+
+    // Structured insights from each agent.
+    es.addEventListener('agent_output', (e) => {
       try {
         const data = JSON.parse(e.data);
-        // data = { agent: "analyzer", output: {...}, timestamp: "..." }
         if (onAgentOutput) onAgentOutput(data.agent, data.output);
       } catch (error) {
         console.error('Failed to parse agent_output event:', error);
       }
     });
-    
-    // ========================================================================
-    // EVENT: COMPLETE (debate turn finished)
-    // ========================================================================
-    this.eventSource.addEventListener('complete', (e) => {
+
+    // Turn finished. Settle once so a trailing connection error can't re-fire.
+    es.addEventListener('complete', (e) => {
+      if (this.settled) return;
+      this.settled = true;
       try {
         const data = JSON.parse(e.data);
         if (onComplete) onComplete(data);
-        this.close();
       } catch (error) {
         console.error('Failed to parse complete event:', error);
+        if (onError) onError(new Error('Malformed stream completion'));
       }
+      this.close();
     });
-    
-    // ========================================================================
-    // EVENT: ERROR (connection failed)
-    // ========================================================================
-    this.eventSource.addEventListener('error', (e) => {
-      try {
-        const data = JSON.parse(e.data);
-        if (onError) onError(new Error(data.error || 'Stream error'));
-      } catch {
-        if (onError) onError(new Error('Connection error'));
-      }
-    });
-    
-    this.eventSource.onerror = (e) => {
-      console.error('SSE Error:', e);
+
+    // EventSource reserves the `error` event, so a server-sent `event: error`
+    // is unreliable. Handle the native failure path exactly once.
+    es.onerror = () => {
+      if (this.settled) return;
+      this.settled = true;
+      console.error('SSE connection failed');
       if (onError) onError(new Error('SSE connection failed'));
       this.close();
     };
   }
-  
+
   close() {
     if (this.eventSource) {
       this.eventSource.close();

@@ -4,7 +4,8 @@
 @theme {
   --font-sans: "Edu TAS Beginner", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
-  --font-display: "Edu TAS Beginner", ui-sans-serif, system-ui, cursive;
+  --font-display: "Edu TAS Beginner", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
 
   --color-ap-bg: #17181c;
   --color-ap-surface: #212329;
@@ -21,8 +22,8 @@
   --color-ap-panel-muted: #9aa093;
   --color-ap-panel-line: #2b2e34;
 
-  --color-ap-accent: #d3a24f;
-  --color-ap-accent-ink: #191305;
+  --color-ap-accent: #dcded8;
+  --color-ap-accent-ink: #17181c;
 
   --color-ap-mint: #7ee6a6;
   --color-ap-mint-soft: #12271b;
@@ -58,7 +59,7 @@
   --clay-inset-dark: rgba(0, 0, 0, 0.45);
   --clay-inset-light: rgba(255, 255, 255, 0.05);
   --clay-edge: rgba(255, 255, 255, 0.08);
-  --clay-accent-glow: rgba(211, 162, 79, 0.22);
+  --clay-accent-glow: rgba(220, 222, 216, 0.18);
   --clay-radius: 1.35rem;
   --clay-radius-sm: 0.95rem;
   --clay-radius-lg: 2rem;
@@ -195,7 +196,20 @@
     border: 1px solid var(--clay-edge);
     transition:
       background-color 0.2s ease,
-      border-color 0.2s ease;
+      border-color 0.2s ease,
+      transform 0.12s var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .clay-btn:active {
+      transform: scale(0.98);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .clay-btn:active {
+      transform: none;
+    }
   }
 
   .clay-btn-accent {
@@ -299,24 +313,37 @@
     opacity: 1;
   }
 
-  /* Brand mark — a still alien eye, no blink. */
+  /* Brand mark — a porcelain-lit tile with a small accent diamond. */
   .venom-eye {
     position: relative;
     overflow: hidden;
-    background:
-      radial-gradient(circle at 50% 34%, #2a3130 0%, #141619 62%, #0f1013 100%);
+    background: linear-gradient(150deg, #26282f 0%, #14161a 70%);
     box-shadow:
       0 4px 12px rgba(0, 0, 0, 0.4),
-      inset 0 0 0 1px rgba(211, 162, 79, 0.28);
+      inset 0 0 0 1px rgba(220, 222, 216, 0.28);
   }
 
   .venom-eye::before {
     content: "";
     position: absolute;
-    inset: 31% 25%;
-    border-radius: 50% 50% 46% 54% / 42% 42% 58% 58%;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      120% 120% at 20% 0%,
+      rgba(220, 222, 216, 0.18),
+      transparent 60%
+    );
+  }
+
+  .venom-eye::after {
+    content: "";
+    position: absolute;
+    inset: 36%;
+    border-radius: 2px;
+    transform: rotate(45deg);
     background: var(--color-ap-accent);
-    box-shadow: 0 0 10px rgba(211, 162, 79, 0.45);
+    box-shadow: 0 0 8px rgba(220, 222, 216, 0.45);
   }
 
   .goo-underline {

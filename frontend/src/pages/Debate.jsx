@@ -1,9 +1,11 @@
 // debate-ui/src/pages/Debate.jsx
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { motion as Motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { debateService, DebateStream } from '../services/debateService';
+import { API_ROOT } from '../services/config';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import VenomButton from '../components/VenomButton';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -62,7 +64,7 @@ const bubbleIn = (reduce) =>
 // ============================================================================
 // MARKDOWN RENDERER
 // ============================================================================
-function MarkdownMessage({ content }) {
+const MarkdownMessage = memo(function MarkdownMessage({ content }) {
   if (!content) return null;
   return (
     <ReactMarkdown
@@ -151,7 +153,7 @@ function MarkdownMessage({ content }) {
       {content}
     </ReactMarkdown>
   );
-}
+});
 
 // ============================================================================
 // AGENT INSIGHTS
@@ -210,16 +212,15 @@ function MessageInsights({ insights }) {
         })}
       </div>
 
-      <AnimatePresence initial={false}>
-        {openAgent && insights[openAgent] && (
-          <Motion.div
-            key={openAgent}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.24 }}
-            className="overflow-hidden"
-          >
+      <div
+        className="grid transition-[grid-template-rows,opacity] duration-200 ease-out"
+        style={{
+          gridTemplateRows: openAgent && insights[openAgent] ? '1fr' : '0fr',
+          opacity: openAgent && insights[openAgent] ? 1 : 0,
+        }}
+      >
+        <div className="min-h-0 overflow-hidden">
+          {openAgent && insights[openAgent] && (
             <div
               className="clay mt-2 border-l p-4"
               style={{ borderLeftColor: AGENT_CONFIG[openAgent]?.color }}
@@ -235,9 +236,9 @@ function MessageInsights({ insights }) {
                 <AdvocateDetail output={insights.devils_advocate} />
               )}
             </div>
-          </Motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -269,12 +270,15 @@ function AnalyzerDetail({ output }) {
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-ap-line">
             <Motion.div
-              initial={{ width: 0 }}
+              initial={{ scaleX: 0 }}
               animate={{
-                width: `${Math.min(Math.max((score / 10) * 100, 0), 100)}%`,
+                scaleX: Math.min(
+                  Math.max((Number.isFinite(score) ? score : 0) / 10, 0),
+                  1
+                ),
               }}
               transition={{ duration: 0.7, ease: 'easeOut' }}
-              className="h-full rounded-full"
+              className="h-full w-full origin-left rounded-full"
               style={{ backgroundColor: tone }}
             />
           </div>
@@ -478,6 +482,61 @@ function AdvocateDetail({ output }) {
 }
 
 // ============================================================================
+// MESSAGE ROW (memoized — only the streaming message re-renders per update)
+// ============================================================================
+const MessageRow = memo(function MessageRow({ msg, reduceMotion }) {
+  return (
+    <Motion.div
+      {...bubbleIn(reduceMotion)}
+      exit={{ opacity: 0 }}
+      className={`mb-7 flex items-start gap-3 ${
+        msg.role === 'user' ? 'justify-end' : ''
+      }`}
+    >
+      {msg.role === 'assistant' && (
+        <div
+          className="venom-eye mt-0.5 h-8 w-8 shrink-0 rounded-[10px]"
+          aria-hidden="true"
+        />
+      )}
+
+      <div
+        className={
+          msg.role === 'user'
+            ? 'min-w-0 max-w-[82%] flex-none max-[700px]:max-w-[88%]'
+            : 'min-w-0 flex-1'
+        }
+      >
+        {msg.role === 'assistant' ? (
+          <div className="clay px-5 py-4">
+            {msg.content ? (
+              <MarkdownMessage content={msg.content} />
+            ) : (
+              <span className="text-[15px] text-ap-muted">…</span>
+            )}
+          </div>
+        ) : (
+          <div className="clay-panel px-4 py-3 text-ap-panel-ink">
+            <p className="whitespace-pre-wrap text-[15px] leading-relaxed">
+              {msg.content}
+            </p>
+          </div>
+        )}
+        {msg.role === 'assistant' && msg.insights && (
+          <MessageInsights insights={msg.insights} />
+        )}
+      </div>
+
+      {msg.role === 'user' && (
+        <div className="clay-sm mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center text-[10px] font-bold tracking-[0.08em] text-ap-muted">
+          U
+        </div>
+      )}
+    </Motion.div>
+  );
+});
+
+// ============================================================================
 // MAIN PAGE
 // ============================================================================
 function Debate() {
@@ -502,27 +561,79 @@ function Debate() {
     socratic_questioner: null,
     devils_advocate: null,
   });
-  const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const scrollRef = useRef(null);
+  const autoScrollRef = useRef(true);
+  const feedbackDialogRef = useRef(null);
+  const confirmDialogRef = useRef(null);
 
-  const topic = location.state?.topic || 'Debate Topic';
-  const difficulty = location.state?.difficulty || 'standard';
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  const closeFeedback = () => {
+    setFeedback(null);
+    navigate('/');
+  };
+
+  useDialogA11y({
+    isOpen: Boolean(feedback),
+    onClose: closeFeedback,
+    containerRef: feedbackDialogRef,
+  });
+
+  useDialogA11y({
+    isOpen: confirmEnd,
+    onClose: () => setConfirmEnd(false),
+    containerRef: confirmDialogRef,
+  });
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  const [sessionMeta, setSessionMeta] = useState({
+    topic: location.state?.topic || null,
+    difficulty: location.state?.difficulty || null,
+  });
+
+  const topic = location.state?.topic || sessionMeta.topic || 'Debate Topic';
+  const difficulty =
+    location.state?.difficulty || sessionMeta.difficulty || 'standard';
   const turnCount = Math.floor(messages.length / 2);
   const difficultyColor = DIFFICULTY_COLORS[difficulty] || DIFFICULTY_COLORS.standard;
 
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    autoScrollRef.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  };
+
+  // Only on a new message — never on every streamed token.
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    const el = scrollRef.current;
+    if (!el || !autoScrollRef.current) return;
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: reduceMotion ? 'auto' : 'smooth',
+    });
+  }, [messages.length, reduceMotion]);
 
   useEffect(() => {
     const loadPreviousMessages = async () => {
       try {
-        const res = await fetch(
-          `http://127.0.0.1:8000/api/user/debate/${sessionId}/turns`
-        );
+        const res = await fetch(`${API_ROOT}/user/debate/${sessionId}/turns`);
         const data = await res.json();
+        if (data.topic) {
+          setSessionMeta({
+            topic: data.topic,
+            difficulty: data.difficulty || 'standard',
+          });
+        }
         setMessages(
-          data.turns.flatMap((t) => [
+          (data.turns || []).flatMap((t) => [
             { role: 'user', content: t.user_input },
             {
               role: 'assistant',
@@ -548,6 +659,7 @@ function Debate() {
 
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading) return;
+    setNotice('');
     setMessages((p) => [...p, { role: 'user', content: input }]);
     const userInput = input;
     setInput('');
@@ -560,14 +672,43 @@ function Debate() {
     };
     const idx = messages.length + 1;
     setMessages((p) => [...p, { role: 'assistant', content: '', insights: null }]);
+
+    // Batch streamed tokens into ~one React update per animation frame.
+    let tokenBuffer = '';
+    let rafId = null;
+
+    const flushTokens = () => {
+      rafId = null;
+      if (!tokenBuffer) return;
+      const chunk = tokenBuffer;
+      tokenBuffer = '';
+      setMessages((p) => {
+        const n = [...p];
+        if (n[idx]) n[idx] = { ...n[idx], content: n[idx].content + chunk };
+        return n;
+      });
+      const el = scrollRef.current;
+      if (el && autoScrollRef.current) el.scrollTop = el.scrollHeight;
+    };
+
+    const scheduleFlush = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(flushTokens);
+    };
+
+    const cancelFlush = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
     try {
       const stream = new DebateStream(sessionId, userInput, {
-        onToken: (token) =>
-          setMessages((p) => {
-            const n = [...p];
-            if (n[idx]) n[idx] = { ...n[idx], content: n[idx].content + token };
-            return n;
-          }),
+        onToken: (token) => {
+          tokenBuffer += token;
+          scheduleFlush();
+        },
         onAgentOutput: (agent, output) => {
           pendingInsightsRef.current = { ...pendingInsightsRef.current, [agent]: output };
           setCurrentAgent(agent);
@@ -575,6 +716,8 @@ function Debate() {
           setTimeout(() => setCurrentAgent((c) => (c === agent ? null : c)), 500);
         },
         onComplete: (data) => {
+          cancelFlush();
+          flushTokens();
           setIsLoading(false);
           setCurrentAgent(null);
           setStatusMessage('');
@@ -588,6 +731,8 @@ function Debate() {
         },
         onError: (err) => {
           console.error(err);
+          cancelFlush();
+          tokenBuffer = '';
           setIsLoading(false);
           setCurrentAgent(null);
           setStatusMessage('');
@@ -610,17 +755,19 @@ function Debate() {
       });
       if (res.debate_ended && res.growth_feedback) setFeedback(res.growth_feedback);
     } catch {
-      alert('Failed to send message');
+      setNotice('Failed to send your message. Please try again.');
     }
   };
 
-  const handleEndDebate = async () => {
-    if (!confirm('End this debate?')) return;
+  const handleEndDebate = () => setConfirmEnd(true);
+
+  const doEndDebate = async () => {
+    setConfirmEnd(false);
     try {
       await debateService.endDebate(sessionId);
       navigate('/');
     } catch {
-      alert('Failed to end debate');
+      setNotice('Failed to end the debate. Please try again.');
     }
   };
 
@@ -709,7 +856,7 @@ function Debate() {
           <div className="flex shrink-0 items-center gap-2 max-[700px]:ml-0.5">
             <button
               type="button"
-              className="clay-icon inline-flex h-10 w-10 shrink-0 items-center justify-center text-ap-ink"
+              className="clay-icon inline-flex h-11 w-11 shrink-0 items-center justify-center text-ap-ink"
               onClick={() => setIsHistoryOpen(true)}
               aria-label="Debate history"
               title="Debate history"
@@ -728,7 +875,15 @@ function Debate() {
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <div className="sr-only" role="status" aria-live="polite">
+        {isLoading ? statusMessage || 'Assembling the panel' : ''}
+      </div>
+
+      <main
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
         <div className="mx-auto w-full max-w-[860px] px-5 pb-7 pt-7 sm:px-8 sm:pt-10">
           {loadingHistory ? (
             <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-sm text-ap-muted">
@@ -764,54 +919,7 @@ function Debate() {
           ) : (
             <AnimatePresence initial={false}>
               {messages.map((msg, index) => (
-                <Motion.div
-                  key={index}
-                  {...bubbleIn(reduceMotion)}
-                  exit={{ opacity: 0 }}
-                  className={`mb-7 flex items-start gap-3 ${
-                    msg.role === 'user' ? 'justify-end' : ''
-                  }`}
-                >
-                  {msg.role === 'assistant' && (
-                    <div
-                      className="venom-eye mt-0.5 h-8 w-8 shrink-0 rounded-[10px]"
-                      aria-hidden="true"
-                    />
-                  )}
-
-                  <div
-                    className={
-                      msg.role === 'user'
-                        ? 'min-w-0 max-w-[82%] flex-none max-[700px]:max-w-[88%]'
-                        : 'min-w-0 flex-1'
-                    }
-                  >
-                    {msg.role === 'assistant' ? (
-                      <div className="clay px-5 py-4">
-                        {msg.content ? (
-                          <MarkdownMessage content={msg.content} />
-                        ) : (
-                          <span className="text-[15px] text-ap-muted">…</span>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="clay-panel px-4 py-3 text-ap-panel-ink">
-                        <p className="whitespace-pre-wrap text-[15px] leading-relaxed">
-                          {msg.content}
-                        </p>
-                      </div>
-                    )}
-                    {msg.role === 'assistant' && msg.insights && (
-                      <MessageInsights insights={msg.insights} />
-                    )}
-                  </div>
-
-                  {msg.role === 'user' && (
-                    <div className="clay-sm mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center text-[10px] font-bold tracking-[0.08em] text-ap-muted">
-                      U
-                    </div>
-                  )}
-                </Motion.div>
+                <MessageRow key={index} msg={msg} reduceMotion={reduceMotion} />
               ))}
             </AnimatePresence>
           )}
@@ -852,12 +960,19 @@ function Debate() {
             </Motion.div>
           )}
 
-          <div ref={messagesEndRef} />
         </div>
       </main>
 
       <div className="shrink-0 bg-ap-bg px-5 pb-[18px] pt-3 sm:px-8">
         <div className="mx-auto max-w-[860px]">
+          {notice && (
+            <div
+              role="alert"
+              className="mb-2.5 rounded-ap-sm border border-ap-danger/30 bg-ap-danger/10 px-3.5 py-2.5 text-sm text-ap-danger"
+            >
+              {notice}
+            </div>
+          )}
           <div className="flex items-end gap-2.5 clay p-2.5 transition-colors focus-within:border-ap-line-strong">
             <textarea
               ref={inputRef}
@@ -924,26 +1039,31 @@ function Debate() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-5 backdrop-blur-sm"
-            onClick={() => {
-              setFeedback(null);
-              navigate('/');
-            }}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-5"
+            onClick={closeFeedback}
           >
             <Motion.div
+              ref={feedbackDialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="feedback-title"
+              tabIndex={-1}
               initial={{ scale: 0.97, y: 16 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 12 }}
               transition={{ duration: 0.22 }}
               onClick={(e) => e.stopPropagation()}
-              className="max-h-[86vh] w-full max-w-[620px] overflow-y-auto clay p-6 sm:p-9"
+              className="max-h-[86vh] w-full max-w-[620px] overflow-y-auto clay p-6 outline-none sm:p-9"
             >
               <div className="clay-accent mb-5 inline-flex h-10 w-10 items-center justify-center text-ap-accent-ink">
                 <Zap size={18} />
               </div>
 
               <span className={KICKER}>Session review</span>
-              <h2 className="mt-2.5 font-display text-3xl font-semibold leading-none tracking-[-0.035em] sm:text-4xl">
+              <h2
+                id="feedback-title"
+                className="mt-2.5 font-display text-3xl font-semibold leading-none tracking-[-0.035em] sm:text-4xl"
+              >
                 Debate complete
               </h2>
 
@@ -997,15 +1117,68 @@ function Debate() {
 
               <VenomButton
                 type="button"
-                onClick={() => {
-                  setFeedback(null);
-                  navigate('/');
-                }}
+                onClick={closeFeedback}
                 className="mt-6 h-[50px] w-full text-ap-body"
               >
                 Return home
                 <ArrowUp size={16} className="rotate-45" />
               </VenomButton>
+            </Motion.div>
+          </Motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {confirmEnd && (
+          <Motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[65] flex items-center justify-center bg-black/70 p-5"
+            onClick={() => setConfirmEnd(false)}
+          >
+            <Motion.div
+              ref={confirmDialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirm-end-title"
+              aria-describedby="confirm-end-desc"
+              tabIndex={-1}
+              initial={{ scale: 0.97, y: 12 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.97, y: 10 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="clay w-full max-w-[400px] p-6 outline-none sm:p-7"
+            >
+              <h2
+                id="confirm-end-title"
+                className="font-display text-2xl font-semibold tracking-[-0.03em]"
+              >
+                End this debate?
+              </h2>
+              <p
+                id="confirm-end-desc"
+                className="mt-2 text-sm leading-relaxed text-ap-ink-soft"
+              >
+                Your session will be ended and you&apos;ll return home.
+              </p>
+              <div className="mt-6 flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setConfirmEnd(false)}
+                  className="clay-btn clay-btn-ghost h-11 flex-1 text-sm font-medium text-ap-ink hover:bg-ap-ink/5"
+                >
+                  Keep debating
+                </button>
+                <button
+                  type="button"
+                  onClick={doEndDebate}
+                  className="clay-btn h-11 flex-1 border-transparent bg-ap-danger text-sm font-semibold text-ap-accent-ink hover:bg-ap-danger/85"
+                >
+                  End debate
+                </button>
+              </div>
             </Motion.div>
           </Motion.div>
         )}
