@@ -156,141 +156,51 @@
   }
 }
 
-/* ── Claymorphism ─────────────────────────────────────────────────── */
+/* ── Surfaces (flat) ──────────────────────────────────────────────── */
 @layer components {
   .clay {
     border-radius: var(--clay-radius);
     border: 1px solid var(--clay-edge);
     background-color: var(--clay-surface);
-    box-shadow:
-      10px 12px 26px var(--clay-shadow),
-      -8px -8px 20px var(--clay-highlight),
-      inset -3px -3px 8px var(--clay-inset-dark),
-      inset 3px 3px 8px var(--clay-inset-light);
   }
 
   .clay-sm {
     border-radius: var(--clay-radius-sm);
     border: 1px solid var(--clay-edge);
     background-color: var(--clay-surface);
-    box-shadow:
-      6px 8px 18px var(--clay-shadow-soft),
-      -5px -5px 14px var(--clay-highlight),
-      inset -2px -2px 5px var(--clay-inset-dark),
-      inset 2px 2px 5px var(--clay-inset-light);
   }
 
   .clay-lg {
     border-radius: var(--clay-radius-lg);
     border: 1px solid var(--clay-edge);
     background-color: var(--clay-surface);
-    box-shadow:
-      14px 16px 34px var(--clay-shadow),
-      -10px -10px 26px var(--clay-highlight),
-      inset -4px -4px 10px var(--clay-inset-dark),
-      inset 4px 4px 10px var(--clay-inset-light);
   }
 
-  /*
-   * The individual `translate` / `scale` properties are used instead of
-   * `transform` so hover and press lift still work on elements that
-   * Framer Motion drives with an inline transform.
-   */
   .clay-interactive {
-    transition:
-      translate 0.22s var(--ease-out),
-      scale 0.22s var(--ease-out),
-      box-shadow 0.22s var(--ease-out),
-      border-color 0.22s ease;
+    transition: border-color 0.22s ease;
   }
 
   .clay-interactive:hover {
-    translate: 0 -3px;
     border-color: color-mix(in srgb, var(--color-ap-accent) 24%, var(--clay-edge));
-    box-shadow:
-      14px 18px 32px var(--clay-shadow),
-      -8px -8px 20px var(--clay-highlight),
-      0 0 0 1px color-mix(in srgb, var(--color-ap-accent) 14%, transparent),
-      inset -3px -3px 8px var(--clay-inset-dark),
-      inset 3px 3px 8px var(--clay-inset-light);
-  }
-
-  .clay-interactive:active {
-    translate: 0 0;
-    scale: 0.995;
-    box-shadow:
-      inset 4px 4px 10px var(--clay-inset-dark),
-      inset -4px -4px 10px var(--clay-inset-light);
   }
 
   .clay-inset {
     border-radius: var(--clay-radius-sm);
-    border: 1px solid transparent;
+    border: 1px solid var(--clay-edge);
     background-color: var(--clay-surface-muted);
-    box-shadow:
-      inset 5px 5px 12px var(--clay-inset-dark),
-      inset -5px -5px 12px var(--clay-inset-light),
-      inset 0 0 0 1px var(--clay-edge);
   }
 
   .clay-btn {
     border-radius: var(--clay-radius-pill);
     border: 1px solid var(--clay-edge);
-    box-shadow:
-      0 7px 16px var(--clay-shadow-soft),
-      0 2px 5px var(--clay-shadow-soft),
-      inset -2px -2px 5px var(--clay-inset-dark),
-      inset 2px 2px 5px var(--clay-inset-light);
     transition:
-      translate 0.16s var(--ease-out),
-      scale 0.16s var(--ease-out),
-      box-shadow 0.16s ease,
       background-color 0.2s ease,
       border-color 0.2s ease;
-  }
-
-  .clay-btn:hover {
-    translate: 0 -2px;
-    box-shadow:
-      0 12px 24px var(--clay-shadow),
-      0 3px 8px var(--clay-shadow-soft),
-      inset -2px -2px 5px var(--clay-inset-dark),
-      inset 2px 2px 5px var(--clay-inset-light);
-  }
-
-  .clay-btn:active {
-    translate: 0 1px;
-    scale: 0.985;
-    box-shadow:
-      inset 4px 4px 10px var(--clay-inset-dark),
-      inset -4px -4px 10px var(--clay-inset-light);
-  }
-
-  .clay-btn:disabled {
-    translate: 0;
-    scale: 1;
-    box-shadow:
-      0 4px 10px var(--clay-shadow-soft),
-      inset -1px -1px 3px var(--clay-inset-dark),
-      inset 1px 1px 3px var(--clay-inset-light);
   }
 
   .clay-btn-accent {
     background-color: var(--color-ap-accent);
     color: var(--color-ap-accent-ink);
-    box-shadow:
-      0 9px 22px var(--clay-accent-glow),
-      0 2px 6px var(--clay-shadow-soft),
-      inset -3px -3px 7px color-mix(in srgb, var(--color-ap-accent-ink) 16%, transparent),
-      inset 3px 3px 7px rgba(255, 255, 255, 0.5);
-  }
-
-  .clay-btn-accent:hover {
-    box-shadow:
-      0 14px 30px var(--clay-accent-glow),
-      0 3px 8px var(--clay-shadow-soft),
-      inset -3px -3px 7px color-mix(in srgb, var(--color-ap-accent-ink) 18%, transparent),
-      inset 3px 3px 7px rgba(255, 255, 255, 0.55);
   }
 
   .clay-btn-ghost {
@@ -303,10 +213,6 @@
     border: 1px solid color-mix(in srgb, var(--color-ap-accent) 12%, var(--clay-edge));
     background-color: var(--color-ap-panel);
     color: var(--color-ap-panel-ink);
-    box-shadow:
-      0 22px 50px -24px rgba(0, 0, 0, 0.8),
-      inset 0 1px 0 rgba(255, 255, 255, 0.06),
-      inset 0 -16px 34px -26px rgba(0, 0, 0, 0.8);
   }
 
   .clay-panel-sm {
@@ -314,78 +220,41 @@
     border: 1px solid color-mix(in srgb, var(--color-ap-accent) 11%, var(--clay-edge));
     background-color: var(--color-ap-panel);
     color: var(--color-ap-panel-ink);
-    box-shadow:
-      0 10px 22px -12px rgba(0, 0, 0, 0.75),
-      inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
   .clay-icon {
     border-radius: var(--clay-radius-sm);
     border: 1px solid var(--clay-edge);
     background-color: var(--clay-surface);
-    box-shadow:
-      4px 6px 14px var(--clay-shadow-soft),
-      -3px -3px 10px var(--clay-highlight),
-      inset -2px -2px 5px var(--clay-inset-dark),
-      inset 2px 2px 5px var(--clay-inset-light);
     transition:
-      translate 0.16s var(--ease-out),
-      box-shadow 0.16s ease,
       background-color 0.2s ease,
       border-color 0.2s ease;
   }
 
   .clay-icon:hover {
-    translate: 0 -1px;
     border-color: color-mix(in srgb, var(--color-ap-accent) 26%, var(--clay-edge));
-    box-shadow:
-      6px 9px 18px var(--clay-shadow),
-      -3px -3px 10px var(--clay-highlight),
-      inset -2px -2px 5px var(--clay-inset-dark),
-      inset 2px 2px 5px var(--clay-inset-light);
-  }
-
-  .clay-icon:active {
-    translate: 0 1px;
-    box-shadow:
-      inset 3px 3px 8px var(--clay-inset-dark),
-      inset -3px -3px 8px var(--clay-inset-light);
   }
 
   .clay-pill {
     border-radius: 999px;
     border: 1px solid var(--clay-edge);
     background-color: var(--clay-surface);
-    box-shadow:
-      3px 4px 9px var(--clay-shadow-soft),
-      -2px -2px 7px var(--clay-highlight),
-      inset -1px -1px 3px var(--clay-inset-dark),
-      inset 1px 1px 3px var(--clay-inset-light);
   }
 
   .clay-track {
     border-radius: 999px;
     background-color: var(--clay-surface-muted);
-    box-shadow:
-      inset 2px 2px 5px var(--clay-inset-dark),
-      inset -2px -2px 5px var(--clay-inset-light);
   }
 
   .clay-inset-dark {
     border-radius: var(--clay-radius-sm);
     border: 1px solid rgba(255, 255, 255, 0.06);
     background-color: var(--color-ap-panel-2);
-    box-shadow:
-      inset 4px 4px 10px rgba(0, 0, 0, 0.4),
-      inset -4px -4px 10px rgba(255, 255, 255, 0.04);
   }
 
   .clay-track-dark {
     border-radius: 999px;
     background-color: rgba(255, 255, 255, 0.08);
-    box-shadow:
-      inset 2px 2px 4px rgba(0, 0, 0, 0.28),
-      inset -2px -2px 4px rgba(255, 255, 255, 0.05);
   }
 
   .clay-accent {
@@ -393,11 +262,6 @@
     border: 1px solid color-mix(in srgb, var(--color-ap-accent) 55%, transparent);
     background-color: var(--color-ap-accent);
     color: var(--color-ap-accent-ink);
-    box-shadow:
-      5px 8px 18px var(--clay-accent-glow),
-      -4px -4px 12px var(--clay-highlight),
-      inset -3px -3px 6px color-mix(in srgb, var(--color-ap-accent-ink) 15%, transparent),
-      inset 3px 3px 6px rgba(255, 255, 255, 0.45);
   }
 
   .clay-panel-dark {
