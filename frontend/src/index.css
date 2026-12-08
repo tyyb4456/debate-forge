@@ -1,38 +1,39 @@
 @import "tailwindcss";
 
-/* ── App palette — soot, paper and lime (landing language) ────────── */
+/* ── App palette — gray-black ground, burnished brass, bone ink ────── */
 @theme {
-  --font-sans: "General Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  --font-sans: "Edu TAS Beginner", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-display: "Edu TAS Beginner", ui-sans-serif, system-ui, cursive;
 
-  --color-ap-bg: #f3f2ef;
-  --color-ap-surface: #ffffff;
-  --color-ap-surface-2: #f7f6f3;
-  --color-ap-ink: #141414;
-  --color-ap-ink-soft: #3d3c38;
-  --color-ap-muted: #6d6c67;
-  --color-ap-line: #dcdbd5;
-  --color-ap-line-strong: #c9c8c1;
+  --color-ap-bg: #17181c;
+  --color-ap-surface: #212329;
+  --color-ap-surface-2: #282b32;
+  --color-ap-ink: #eef0ea;
+  --color-ap-ink-soft: #bdc1b8;
+  --color-ap-muted: #8f948c;
+  --color-ap-line: #30343b;
+  --color-ap-line-strong: #41464f;
 
-  --color-ap-panel: #161616;
-  --color-ap-panel-2: #232323;
-  --color-ap-panel-ink: #f5f4ef;
-  --color-ap-panel-muted: #a8a7a0;
-  --color-ap-panel-line: #343434;
+  --color-ap-panel: #121317;
+  --color-ap-panel-2: #1c1e23;
+  --color-ap-panel-ink: #f1f3ed;
+  --color-ap-panel-muted: #9aa093;
+  --color-ap-panel-line: #2b2e34;
 
-  --color-ap-accent: #947761;
-  --color-ap-accent-ink: #111111;
+  --color-ap-accent: #d3a24f;
+  --color-ap-accent-ink: #191305;
 
-  --color-ap-mint: #1f7a5c;
-  --color-ap-mint-soft: #e5f4ee;
-  --color-ap-blue: #2b5fd9;
-  --color-ap-blue-soft: #e8eefc;
-  --color-ap-gold: #8f6400;
-  --color-ap-gold-soft: #f8f0da;
-  --color-ap-peach: #b4460f;
-  --color-ap-peach-soft: #fbeadf;
-  --color-ap-danger: #b3261e;
-  --color-ap-danger-soft: #fbe6e4;
+  --color-ap-mint: #7ee6a6;
+  --color-ap-mint-soft: #12271b;
+  --color-ap-blue: #86c0ff;
+  --color-ap-blue-soft: #14202f;
+  --color-ap-gold: #ffd257;
+  --color-ap-gold-soft: #2b2411;
+  --color-ap-peach: #ff9a6b;
+  --color-ap-peach-soft: #301812;
+  --color-ap-danger: #ff7c86;
+  --color-ap-danger-soft: #301419;
 
   --radius-ap: 1.25rem;
   --radius-ap-sm: 0.875rem;
@@ -41,56 +42,34 @@
   --text-ap-body: 1rem;
   --text-ap-lead: 1.25rem;
   --text-ap-head: clamp(2.2rem, 1.6rem + 2.4vw, 3.5rem);
-  --text-ap-display: clamp(3.15rem, 6.6vw, 6.4rem);
+  --text-ap-display: clamp(3.1rem, 7.4vw, 6rem);
 }
 
+/* ── Claymorphism (kept, tuned to the gray-black ground) ───────────── */
 :root {
   color-scheme: dark;
 
-  /* ── Claymorphism ───────────────────────────────────────────────── */
-  --clay-surface: #343434;
-  --clay-surface-muted: #3d3d3d;
-  --clay-highlight: rgba(255, 255, 255, 0.07);
+  --clay-surface: #212329;
+  --clay-surface-muted: #15161a;
+  --clay-highlight: rgba(255, 255, 255, 0.05);
   --clay-shadow: rgba(0, 0, 0, 0.45);
-  --clay-shadow-soft: rgba(0, 0, 0, 0.3);
+  --clay-shadow-soft: rgba(0, 0, 0, 0.35);
   --clay-shadow-deep: rgba(0, 0, 0, 0.55);
-  --clay-inset-dark: rgba(0, 0, 0, 0.5);
-  --clay-inset-light: rgba(255, 255, 255, 0.06);
-  --clay-edge: rgba(255, 255, 255, 0.09);
-  --clay-accent-glow: rgba(148, 119, 97, 0.35);
-  --clay-radius: 1.5rem;
-  --clay-radius-sm: 1rem;
+  --clay-inset-dark: rgba(0, 0, 0, 0.45);
+  --clay-inset-light: rgba(255, 255, 255, 0.05);
+  --clay-edge: rgba(255, 255, 255, 0.08);
+  --clay-accent-glow: rgba(211, 162, 79, 0.22);
+  --clay-radius: 1.35rem;
+  --clay-radius-sm: 0.95rem;
   --clay-radius-lg: 2rem;
   --clay-radius-pill: 1.15rem;
 
-  --color-ap-bg: #2a2a2a;
-  --color-ap-surface: #333333;
-  --color-ap-surface-2: #3b3b3b;
-  --color-ap-ink: #ffffff;
-  --color-ap-ink-soft: #dedad3;
-  --color-ap-muted: #a8a8a1;
-  --color-ap-line: #4a4a4a;
-  --color-ap-line-strong: #5e5e5e;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
 
-  --color-ap-panel: #f1f1ef;
-  --color-ap-panel-2: #ffffff;
-  --color-ap-panel-ink: #121212;
-  --color-ap-panel-muted: #6a6a65;
-  --color-ap-panel-line: #d9d8d2;
-
-  --color-ap-accent: #947761;
-  --color-ap-accent-ink: #0f0f0f;
-
-  --color-ap-mint: #7ee0bd;
-  --color-ap-mint-soft: #10302a;
-  --color-ap-blue: #9dbcff;
-  --color-ap-blue-soft: #14203a;
-  --color-ap-gold: #f0c75e;
-  --color-ap-gold-soft: #2d2511;
-  --color-ap-peach: #ffa07a;
-  --color-ap-peach-soft: #33190f;
-  --color-ap-danger: #ff8d84;
-  --color-ap-danger-soft: #331311;
+.font-display {
+  letter-spacing: 0.01em;
 }
 
 /* ── Base ─────────────────────────────────────────────────────────── */
@@ -108,15 +87,11 @@
   }
 
   body {
-    @apply bg-ap-bg font-sans text-ap-ink antialiased transition-colors;
+    @apply bg-ap-bg font-sans text-ap-ink antialiased;
     text-rendering: optimizeLegibility;
   }
 
-  /*
-   * Ambient light lives on a fixed, composited layer. A fixed *background*
-   * re-rasterises the whole viewport on every scroll frame; a fixed layer
-   * paints once and just moves with the viewport.
-   */
+  /* Ambient light on a fixed, composited layer — paints once. */
   body::before {
     content: "";
     position: fixed;
@@ -125,25 +100,25 @@
     pointer-events: none;
     background-image:
       radial-gradient(
-        55% 42% at 12% -6%,
-        color-mix(in srgb, var(--color-ap-accent) 8%, transparent),
-        transparent 72%
-      ),
-      radial-gradient(
-        48% 40% at 102% 8%,
-        color-mix(in srgb, var(--color-ap-blue) 10%, transparent),
+        55% 44% at 84% -8%,
+        color-mix(in srgb, var(--color-ap-accent) 6%, transparent),
         transparent 70%
       ),
       radial-gradient(
-        60% 45% at 50% 110%,
-        color-mix(in srgb, var(--color-ap-accent) 5%, transparent),
+        42% 38% at 2% 2%,
+        color-mix(in srgb, var(--color-ap-blue) 4%, transparent),
         transparent 72%
       );
     background-repeat: no-repeat;
   }
 
+  ::selection {
+    background: var(--color-ap-accent);
+    color: var(--color-ap-accent-ink);
+  }
+
   :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--color-ap-accent);
     outline-offset: 3px;
   }
 
@@ -155,7 +130,7 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--color-ap-ink) 25%, transparent)
+    scrollbar-color: color-mix(in srgb, var(--color-ap-accent) 32%, transparent)
       transparent;
   }
 
@@ -171,12 +146,12 @@
   *::-webkit-scrollbar-thumb {
     border: 2px solid transparent;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--color-ap-ink) 22%, transparent);
+    background: color-mix(in srgb, var(--color-ap-accent) 28%, transparent);
     background-clip: content-box;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--color-ap-ink) 38%, transparent);
+    background: color-mix(in srgb, var(--color-ap-accent) 45%, transparent);
     background-clip: content-box;
   }
 }
@@ -223,17 +198,19 @@
    */
   .clay-interactive {
     transition:
-      translate 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-      scale 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      translate 0.22s var(--ease-out),
+      scale 0.22s var(--ease-out),
+      box-shadow 0.22s var(--ease-out),
       border-color 0.22s ease;
   }
 
   .clay-interactive:hover {
     translate: 0 -3px;
+    border-color: color-mix(in srgb, var(--color-ap-accent) 24%, var(--clay-edge));
     box-shadow:
       14px 18px 32px var(--clay-shadow),
       -8px -8px 20px var(--clay-highlight),
+      0 0 0 1px color-mix(in srgb, var(--color-ap-accent) 14%, transparent),
       inset -3px -3px 8px var(--clay-inset-dark),
       inset 3px 3px 8px var(--clay-inset-light);
   }
@@ -265,8 +242,8 @@
       inset -2px -2px 5px var(--clay-inset-dark),
       inset 2px 2px 5px var(--clay-inset-light);
     transition:
-      translate 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-      scale 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      translate 0.16s var(--ease-out),
+      scale 0.16s var(--ease-out),
       box-shadow 0.16s ease,
       background-color 0.2s ease,
       border-color 0.2s ease;
@@ -302,18 +279,18 @@
     background-color: var(--color-ap-accent);
     color: var(--color-ap-accent-ink);
     box-shadow:
-      0 9px 20px var(--clay-accent-glow),
+      0 9px 22px var(--clay-accent-glow),
       0 2px 6px var(--clay-shadow-soft),
       inset -3px -3px 7px color-mix(in srgb, var(--color-ap-accent-ink) 16%, transparent),
-      inset 3px 3px 7px rgba(255, 255, 255, 0.55);
+      inset 3px 3px 7px rgba(255, 255, 255, 0.5);
   }
 
   .clay-btn-accent:hover {
     box-shadow:
-      0 14px 28px var(--clay-accent-glow),
+      0 14px 30px var(--clay-accent-glow),
       0 3px 8px var(--clay-shadow-soft),
       inset -3px -3px 7px color-mix(in srgb, var(--color-ap-accent-ink) 18%, transparent),
-      inset 3px 3px 7px rgba(255, 255, 255, 0.6);
+      inset 3px 3px 7px rgba(255, 255, 255, 0.55);
   }
 
   .clay-btn-ghost {
@@ -323,26 +300,23 @@
 
   .clay-panel {
     border-radius: var(--clay-radius);
-    border: 1px solid var(--clay-edge);
+    border: 1px solid color-mix(in srgb, var(--color-ap-accent) 12%, var(--clay-edge));
     background-color: var(--color-ap-panel);
     color: var(--color-ap-panel-ink);
     box-shadow:
-      10px 14px 30px var(--clay-shadow-deep),
-      -8px -8px 20px var(--clay-highlight),
-      inset -3px -3px 8px rgba(0, 0, 0, 0.16),
-      inset 3px 3px 8px rgba(255, 255, 255, 0.55);
+      0 22px 50px -24px rgba(0, 0, 0, 0.8),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      inset 0 -16px 34px -26px rgba(0, 0, 0, 0.8);
   }
 
   .clay-panel-sm {
     border-radius: var(--clay-radius-sm);
-    border: 1px solid var(--clay-edge);
+    border: 1px solid color-mix(in srgb, var(--color-ap-accent) 11%, var(--clay-edge));
     background-color: var(--color-ap-panel);
     color: var(--color-ap-panel-ink);
     box-shadow:
-      6px 8px 18px var(--clay-shadow-deep),
-      -5px -5px 14px var(--clay-highlight),
-      inset -2px -2px 5px rgba(0, 0, 0, 0.16),
-      inset 2px 2px 5px rgba(255, 255, 255, 0.5);
+      0 10px 22px -12px rgba(0, 0, 0, 0.75),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
   .clay-icon {
@@ -355,7 +329,7 @@
       inset -2px -2px 5px var(--clay-inset-dark),
       inset 2px 2px 5px var(--clay-inset-light);
     transition:
-      translate 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      translate 0.16s var(--ease-out),
       box-shadow 0.16s ease,
       background-color 0.2s ease,
       border-color 0.2s ease;
@@ -363,6 +337,7 @@
 
   .clay-icon:hover {
     translate: 0 -1px;
+    border-color: color-mix(in srgb, var(--color-ap-accent) 26%, var(--clay-edge));
     box-shadow:
       6px 9px 18px var(--clay-shadow),
       -3px -3px 10px var(--clay-highlight),
@@ -398,48 +373,96 @@
 
   .clay-inset-dark {
     border-radius: var(--clay-radius-sm);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     background-color: var(--color-ap-panel-2);
     box-shadow:
-      inset 4px 4px 10px rgba(0, 0, 0, 0.45),
-      inset -4px -4px 10px rgba(255, 255, 255, 0.05);
+      inset 4px 4px 10px rgba(0, 0, 0, 0.4),
+      inset -4px -4px 10px rgba(255, 255, 255, 0.04);
   }
 
   .clay-track-dark {
     border-radius: 999px;
-    background-color: rgba(128, 128, 128, 0.28);
+    background-color: rgba(255, 255, 255, 0.08);
     box-shadow:
-      inset 2px 2px 4px rgba(0, 0, 0, 0.22),
-      inset -2px -2px 4px rgba(255, 255, 255, 0.16);
+      inset 2px 2px 4px rgba(0, 0, 0, 0.28),
+      inset -2px -2px 4px rgba(255, 255, 255, 0.05);
   }
 
   .clay-accent {
     border-radius: var(--clay-radius-sm);
-    border: 1px solid var(--clay-edge);
+    border: 1px solid color-mix(in srgb, var(--color-ap-accent) 55%, transparent);
     background-color: var(--color-ap-accent);
     color: var(--color-ap-accent-ink);
     box-shadow:
       5px 8px 18px var(--clay-accent-glow),
       -4px -4px 12px var(--clay-highlight),
       inset -3px -3px 6px color-mix(in srgb, var(--color-ap-accent-ink) 15%, transparent),
-      inset 3px 3px 6px rgba(255, 255, 255, 0.5);
+      inset 3px 3px 6px rgba(255, 255, 255, 0.45);
   }
 
-  /*
-   * Landing panels are always dark clay, in both themes. The outer white
-   * highlight is dropped — it reads as a glow against light and saturated
-   * grounds — and the drop shadow is tinted dark so the card stays grounded.
-   */
   .clay-panel-dark {
-    --color-ap-panel: #323232;
-    --color-ap-panel-2: #3d3d3d;
-    --color-ap-panel-ink: #f5f4ef;
-    --color-ap-panel-muted: #a8a7a0;
     --clay-highlight: transparent;
-    --clay-shadow: rgba(17, 17, 17, 0.22);
-    --clay-shadow-soft: rgba(17, 17, 17, 0.16);
-    --clay-shadow-deep: rgba(17, 17, 17, 0.3);
-    --clay-inset-dark: rgba(0, 0, 0, 0.16);
-    --clay-inset-light: rgba(255, 255, 255, 0.55);
+    --clay-shadow: rgba(0, 0, 0, 0.45);
+    --clay-shadow-soft: rgba(0, 0, 0, 0.32);
+    --clay-shadow-deep: rgba(0, 0, 0, 0.55);
+    --clay-inset-dark: rgba(0, 0, 0, 0.4);
+    --clay-inset-light: rgba(255, 255, 255, 0.05);
+  }
+
+  /* ── Static symbiote echo ──────────────────────────────────────── */
+  .venom-card {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .venom-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s var(--ease-out);
+    background: radial-gradient(
+      120% 90% at 100% 0%,
+      color-mix(in srgb, var(--color-ap-accent) 10%, transparent),
+      transparent 62%
+    );
+  }
+
+  .venom-card:hover::after {
+    opacity: 1;
+  }
+
+  /* Brand mark — a still alien eye, no blink. */
+  .venom-eye {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 34%, #2a3130 0%, #141619 62%, #0f1013 100%);
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.4),
+      inset 0 0 0 1px rgba(211, 162, 79, 0.28);
+  }
+
+  .venom-eye::before {
+    content: "";
+    position: absolute;
+    inset: 31% 25%;
+    border-radius: 50% 50% 46% 54% / 42% 42% 58% 58%;
+    background: var(--color-ap-accent);
+    box-shadow: 0 0 10px rgba(211, 162, 79, 0.45);
+  }
+
+  .goo-underline {
+    position: absolute;
+    left: 2%;
+    right: 2%;
+    bottom: 0.06em;
+    height: 0.32em;
+    z-index: -1;
+    border-radius: 60% 40% 55% 45% / 70% 60% 40% 30%;
+    background: color-mix(in srgb, var(--color-ap-accent) 45%, transparent);
   }
 }

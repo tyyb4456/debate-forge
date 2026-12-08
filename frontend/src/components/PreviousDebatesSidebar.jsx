@@ -1,7 +1,7 @@
 // debate-ui/src/components/PreviousDebatesSidebar.jsx
 
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { X, MessageSquare, Sparkles } from 'lucide-react';
 
 const DUMMY_USER_ID = '8f3c2e7b-6b4a-4c9a-9e6f-2d5c1a8f7e42';
@@ -79,7 +79,7 @@ function PreviousDebatesSidebar({ isOpen, onClose, onSelectDebate }) {
     <AnimatePresence>
       {isOpen && (
         <>
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -87,7 +87,7 @@ function PreviousDebatesSidebar({ isOpen, onClose, onSelectDebate }) {
             className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-[5px]"
           />
 
-          <motion.div
+          <Motion.div
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
@@ -151,7 +151,7 @@ function PreviousDebatesSidebar({ isOpen, onClose, onSelectDebate }) {
                       debate.performance
                     );
                     return (
-                      <motion.div
+                      <Motion.div
                         key={debate.session_id}
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -190,13 +190,13 @@ function PreviousDebatesSidebar({ isOpen, onClose, onSelectDebate }) {
                             Resume <Sparkles size={11} />
                           </span>
                         </div>
-                      </motion.div>
+                      </Motion.div>
                     );
                   })}
                 </div>
               )}
             </div>
-          </motion.div>
+          </Motion.div>
         </>
       )}
     </AnimatePresence>

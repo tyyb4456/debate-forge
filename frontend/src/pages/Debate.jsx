@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { debateService, DebateStream } from '../services/debateService';
+import VenomButton from '../components/VenomButton';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -20,9 +21,6 @@ import {
   ArrowUp,
 } from 'lucide-react';
 import PreviousDebatesSidebar from '../components/PreviousDebatesSidebar';
-
-const BTN =
-  'clay-btn clay-btn-accent inline-flex items-center justify-center gap-2 px-5 font-semibold leading-none text-ap-accent-ink hover:bg-ap-accent/85 disabled:cursor-not-allowed disabled:opacity-50';
 
 const BTN_GHOST =
   'clay-btn clay-btn-ghost inline-flex items-center justify-center gap-2 px-4 font-medium leading-none text-ap-ink hover:bg-ap-ink/5 disabled:cursor-not-allowed disabled:opacity-50';
@@ -44,6 +42,22 @@ const STARTERS = [
   'Start with the strongest argument against me.',
   'Where is my argument weakest right now?',
 ];
+
+const EASE_OUT = [0.23, 1, 0.32, 1];
+
+// A quiet message entrance: a short fade and drift, nothing more.
+const bubbleIn = (reduce) =>
+  reduce
+    ? {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        transition: { duration: 0.18 },
+      }
+    : {
+        initial: { opacity: 0, y: 8 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.26, ease: EASE_OUT },
+      };
 
 // ============================================================================
 // MARKDOWN RENDERER
@@ -171,7 +185,7 @@ function MessageInsights({ insights }) {
           const Icon = cfg.icon;
           const isOpen = openAgent === agent;
           return (
-            <motion.button
+            <Motion.button
               key={agent}
               type="button"
               onClick={() => setOpenAgent(isOpen ? null : agent)}
@@ -184,21 +198,21 @@ function MessageInsights({ insights }) {
             >
               <Icon size={11} style={{ color: isOpen ? 'currentColor' : cfg.color }} />
               {cfg.label}
-              <motion.span
+              <Motion.span
                 animate={{ rotate: isOpen ? 180 : 0 }}
                 transition={{ duration: 0.2 }}
                 className="inline-flex"
               >
                 <ChevronDown size={11} />
-              </motion.span>
-            </motion.button>
+              </Motion.span>
+            </Motion.button>
           );
         })}
       </div>
 
       <AnimatePresence initial={false}>
         {openAgent && insights[openAgent] && (
-          <motion.div
+          <Motion.div
             key={openAgent}
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
@@ -221,7 +235,7 @@ function MessageInsights({ insights }) {
                 <AdvocateDetail output={insights.devils_advocate} />
               )}
             </div>
-          </motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>
@@ -254,7 +268,7 @@ function AnalyzerDetail({ output }) {
             </span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-ap-line">
-            <motion.div
+            <Motion.div
               initial={{ width: 0 }}
               animate={{
                 width: `${Math.min(Math.max((score / 10) * 100, 0), 100)}%`,
@@ -480,6 +494,7 @@ function Debate() {
   const [currentAgent, setCurrentAgent] = useState(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   const pendingInsightsRef = useRef({
     analyzer: null,
@@ -644,10 +659,11 @@ function Debate() {
               onClick={() => navigate('/')}
               aria-label="Back to DebateAI home"
             >
-              <span className="clay-accent inline-flex h-[26px] w-[26px] items-center justify-center text-[13px] font-bold text-ap-accent-ink">
-                D
-              </span>
-              <span className="max-[700px]:hidden">DebateAI</span>
+              <span
+                className="venom-eye inline-flex h-[28px] w-[28px] items-center justify-center rounded-[9px]"
+                aria-hidden="true"
+              />
+              <span className="font-display max-[700px]:hidden">DebateAI</span>
             </button>
 
             <span className="h-[30px] w-px bg-ap-line max-[700px]:hidden" aria-hidden="true" />
@@ -671,19 +687,19 @@ function Debate() {
                 <span className={`${CHIP} text-ap-muted`}>Turn {turnCount}</span>
                 <AnimatePresence>
                   {currentAgent && (
-                    <motion.span
+                    <Motion.span
                       initial={{ opacity: 0, x: -6 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -6 }}
                       className="clay-pill inline-flex h-6 items-center gap-1.5 whitespace-nowrap border border-ap-mint/35 bg-ap-mint/10 px-2.5 text-[11px] font-semibold text-ap-mint"
                     >
-                      <motion.span
+                      <Motion.span
                         className="h-1.5 w-1.5 rounded-full bg-current"
                         animate={{ opacity: [0.35, 1, 0.35] }}
                         transition={{ repeat: Infinity, duration: 1.1 }}
                       />
                       {currentAgent.replace(/_/g, ' ')}
-                    </motion.span>
+                    </Motion.span>
                   )}
                 </AnimatePresence>
               </div>
@@ -723,7 +739,7 @@ function Debate() {
             <div className="flex min-h-[55vh] items-center justify-center py-10">
               <div className="w-full max-w-[540px]">
                 <span className={KICKER}>The floor is yours</span>
-                <h2 className="mt-3.5 text-4xl font-bold leading-none tracking-[-0.035em] sm:text-5xl">
+                <h2 className="mt-3.5 font-display text-4xl font-semibold leading-none tracking-[-0.035em] sm:text-5xl">
                   Make your <em className="not-italic text-ap-muted">opening case.</em>
                 </h2>
                 <p className="mt-4 max-w-[42ch] text-[15px] leading-relaxed text-ap-ink-soft">
@@ -748,20 +764,19 @@ function Debate() {
           ) : (
             <AnimatePresence initial={false}>
               {messages.map((msg, index) => (
-                <motion.div
+                <Motion.div
                   key={index}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  {...bubbleIn(reduceMotion)}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.28 }}
                   className={`mb-7 flex items-start gap-3 ${
                     msg.role === 'user' ? 'justify-end' : ''
                   }`}
                 >
                   {msg.role === 'assistant' && (
-                    <div className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center clay-panel-sm text-[10px] font-bold tracking-[0.08em] text-ap-panel-ink">
-                      AI
-                    </div>
+                    <div
+                      className="venom-eye mt-0.5 h-8 w-8 shrink-0 rounded-[10px]"
+                      aria-hidden="true"
+                    />
                   )}
 
                   <div
@@ -792,40 +807,49 @@ function Debate() {
                   </div>
 
                   {msg.role === 'user' && (
-                    <div className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center clay-sm text-[10px] font-bold tracking-[0.08em] text-ap-muted">
+                    <div className="clay-sm mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center text-[10px] font-bold tracking-[0.08em] text-ap-muted">
                       U
                     </div>
                   )}
-                </motion.div>
+                </Motion.div>
               ))}
             </AnimatePresence>
           )}
 
           {isLoading && messages[messages.length - 1]?.content === '' && (
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               className="mb-6 flex items-center gap-3"
             >
-              <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center clay-panel-sm text-[10px] font-bold tracking-[0.08em] text-ap-panel-ink">
-                AI
-              </div>
-              <div className="flex items-center gap-2.5 clay px-4 py-3.5">
-                <span className="flex gap-1">
+              <div
+                className="venom-eye h-8 w-8 shrink-0 rounded-[10px]"
+                aria-hidden="true"
+              />
+              <div className="clay-panel-sm flex items-center gap-2.5 px-4 py-3.5">
+                <span className="flex gap-1" aria-hidden="true">
                   {[0, 0.18, 0.36].map((d, i) => (
-                    <motion.span
+                    <Motion.span
                       key={i}
                       className="h-1.5 w-1.5 rounded-full bg-ap-accent"
-                      animate={{ scale: [1, 1.5, 1], opacity: [0.4, 1, 0.4] }}
-                      transition={{ repeat: Infinity, duration: 0.9, delay: d }}
+                      animate={
+                        reduceMotion
+                          ? undefined
+                          : { scale: [1, 1.5, 1], opacity: [0.4, 1, 0.4] }
+                      }
+                      transition={
+                        reduceMotion
+                          ? undefined
+                          : { repeat: Infinity, duration: 0.9, delay: d }
+                      }
                     />
                   ))}
                 </span>
-                <span className="text-sm capitalize text-ap-muted">
+                <span className="text-sm capitalize text-ap-panel-muted">
                   {statusMessage || 'Assembling the panel'}
                 </span>
               </div>
-            </motion.div>
+            </Motion.div>
           )}
 
           <div ref={messagesEndRef} />
@@ -845,13 +869,11 @@ function Debate() {
               rows={1}
               className="max-h-[180px] min-h-[44px] flex-1 resize-none border-0 bg-transparent px-2.5 py-[11px] text-[15px] leading-relaxed text-ap-ink outline-none placeholder:text-ap-muted disabled:opacity-50"
             />
-            <motion.button
+            <VenomButton
               type="button"
               onClick={handleSendMessage}
               disabled={isLoading || !input.trim()}
-              whileHover={!isLoading && input.trim() ? { y: -1 } : {}}
-              whileTap={!isLoading && input.trim() ? { scale: 0.98 } : {}}
-              className={`${BTN} h-11 shrink-0 px-[18px]`}
+              className="h-11 shrink-0 px-[18px]"
             >
               {isLoading ? (
                 <svg
@@ -882,7 +904,7 @@ function Debate() {
                   <ArrowUp size={16} />
                 </>
               )}
-            </motion.button>
+            </VenomButton>
           </div>
           <p className="mt-2 text-center text-[11px] text-ap-muted">
             Enter to send · Shift + Enter for a new line
@@ -898,7 +920,7 @@ function Debate() {
 
       <AnimatePresence>
         {feedback && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -908,7 +930,7 @@ function Debate() {
               navigate('/');
             }}
           >
-            <motion.div
+            <Motion.div
               initial={{ scale: 0.97, y: 16 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 12 }}
@@ -921,7 +943,7 @@ function Debate() {
               </div>
 
               <span className={KICKER}>Session review</span>
-              <h2 className="mt-2.5 text-3xl font-bold leading-none tracking-[-0.035em] sm:text-4xl">
+              <h2 className="mt-2.5 font-display text-3xl font-semibold leading-none tracking-[-0.035em] sm:text-4xl">
                 Debate complete
               </h2>
 
@@ -973,18 +995,19 @@ function Debate() {
                 </div>
               )}
 
-              <button
+              <VenomButton
                 type="button"
                 onClick={() => {
                   setFeedback(null);
                   navigate('/');
                 }}
-                className={`${BTN} mt-6 w-full`}
+                className="mt-6 h-[50px] w-full text-ap-body"
               >
                 Return home
-              </button>
-            </motion.div>
-          </motion.div>
+                <ArrowUp size={16} className="rotate-45" />
+              </VenomButton>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>

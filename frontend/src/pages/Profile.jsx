@@ -1,7 +1,7 @@
 // debate-ui/src/pages/Profile.jsx
 
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -106,9 +106,10 @@ function MiniBarChart({ data }) {
 }
 
 // ─── Stat card ────────────────────────────────────────────────────────────────
-function StatCard({ label, value, sub, icon: Icon, accent = PRIMARY }) {
+function StatCard({ label, value, sub, icon, accent = PRIMARY }) {
+  const Icon = icon;
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       className="clay clay-interactive flex flex-col gap-2.5 p-[18px]"
@@ -126,7 +127,7 @@ function StatCard({ label, value, sub, icon: Icon, accent = PRIMARY }) {
         {value}
       </p>
       {sub && <p className="text-sm text-ap-muted">{sub}</p>}
-    </motion.div>
+    </Motion.div>
   );
 }
 
@@ -148,7 +149,7 @@ function SkillRing({ skill = 0.5, label = 'Intermediate' }) {
             className="fill-none stroke-ap-panel-ink/20"
             strokeWidth="10"
           />
-          <motion.circle
+          <Motion.circle
             cx="60"
             cy="60"
             r={r}
@@ -201,7 +202,7 @@ function PerfBreakdown({ breakdown }) {
               {label}
             </span>
             <div className="clay-track h-2 flex-1 overflow-hidden">
-              <motion.div
+              <Motion.div
                 className="h-full rounded-full"
                 initial={{ width: 0 }}
                 animate={{ width: `${pct}%` }}
@@ -327,10 +328,11 @@ export default function Profile() {
               onClick={() => navigate('/')}
               className="hidden items-center gap-2.5 text-lg font-bold tracking-[-0.025em] text-ap-ink sm:inline-flex"
             >
-              <span className="clay-accent inline-flex h-[26px] w-[26px] items-center justify-center text-[13px] font-bold text-ap-accent-ink">
-                D
-              </span>
-              DebateAI
+              <span
+                className="venom-eye inline-flex h-[28px] w-[28px] items-center justify-center rounded-[9px]"
+                aria-hidden="true"
+              />
+              <span className="font-display">DebateAI</span>
             </button>
           </div>
           <div className="flex items-center gap-3">
@@ -343,16 +345,16 @@ export default function Profile() {
 
       <main className="mx-auto w-full max-w-[1120px] px-5 pt-8 sm:px-8 sm:pt-12">
         {/* ── Hero card ── */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.08 }}
           className="clay grid overflow-hidden min-[900px]:grid-cols-[minmax(0,1.55fr)_minmax(240px,0.75fr)]"
         >
           <div className="flex min-w-0 items-center gap-5 p-6 sm:p-9 max-[700px]:flex-col max-[700px]:items-start">
-            <div className="clay-panel-sm inline-flex h-[76px] w-[76px] shrink-0 items-center justify-center text-3xl font-bold tracking-[-0.03em] text-ap-panel-ink">
-              {(user.username || 'D').charAt(0).toUpperCase()}
-            </div>
+          <div className="venom-eye inline-flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-[20px] font-display text-3xl font-semibold tracking-[-0.03em] text-ap-ink">
+            {(user.username || 'D').charAt(0).toUpperCase()}
+          </div>
 
             <div className="min-w-0">
               <span className={KICKER}>Profile</span>
@@ -386,7 +388,7 @@ export default function Profile() {
                 </div>
               ) : (
                 <div className="mt-1.5 flex min-w-0 items-center gap-2">
-                  <h1 className="truncate text-2xl font-bold leading-tight tracking-[-0.035em] text-ap-ink sm:text-3xl max-[700px]:whitespace-normal">
+                  <h1 className="truncate font-display text-2xl font-semibold leading-tight tracking-[-0.035em] text-ap-ink sm:text-3xl max-[700px]:whitespace-normal">
                     {user.username || 'Debater'}
                   </h1>
                   <button
@@ -419,7 +421,7 @@ export default function Profile() {
           <div className="clay-panel-sm flex items-center justify-center rounded-none border-t border-ap-line p-6 text-ap-panel-ink min-[900px]:border-l min-[900px]:border-t-0">
             <SkillRing skill={user.current_skill_level} label={user.skill_label} />
           </div>
-        </motion.div>
+        </Motion.div>
 
         {/* ── Tabs ── */}
         <div className="clay-inset my-7 flex gap-1 p-1.5">
@@ -440,7 +442,7 @@ export default function Profile() {
         <AnimatePresence mode="wait">
           {/* ══════════════ OVERVIEW TAB ══════════════ */}
           {activeTab === 'overview' && (
-            <motion.div
+            <Motion.div
               key="overview"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -537,12 +539,12 @@ export default function Profile() {
                   Each bar = one completed debate
                 </p>
               </div>
-            </motion.div>
+            </Motion.div>
           )}
 
           {/* ══════════════ ACHIEVEMENTS TAB ══════════════ */}
           {activeTab === 'achievements' && (
-            <motion.div
+            <Motion.div
               key="achievements"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -573,7 +575,7 @@ export default function Profile() {
                     const cfg = getBadgeConfig(a.badge_name);
                     const Icon = cfg.icon;
                     return (
-                      <motion.div
+                      <Motion.div
                         key={i}
                         initial={{ opacity: 0, scale: 0.97 }}
                         animate={{ opacity: 1, scale: 1 }}
@@ -602,17 +604,17 @@ export default function Profile() {
                             })}
                           </p>
                         </div>
-                      </motion.div>
+                      </Motion.div>
                     );
                   })}
                 </div>
               )}
-            </motion.div>
+            </Motion.div>
           )}
 
           {/* ══════════════ HISTORY TAB ══════════════ */}
           {activeTab === 'history' && (
-            <motion.div
+            <Motion.div
               key="history"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -640,7 +642,7 @@ export default function Profile() {
                             : 'var(--color-ap-muted)';
 
                   return (
-                    <motion.div
+                    <Motion.div
                       key={d.session_id}
                       initial={{ opacity: 0, x: -12 }}
                       animate={{ opacity: 1, x: 0 }}
@@ -706,11 +708,11 @@ export default function Profile() {
                         </div>
                       )}
                       <ChevronRight size={17} className="shrink-0 text-ap-muted" />
-                    </motion.div>
+                    </Motion.div>
                   );
                 })
               )}
-            </motion.div>
+            </Motion.div>
           )}
         </AnimatePresence>
       </main>

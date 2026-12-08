@@ -107,7 +107,7 @@ export class DebateStream {
       try {
         const data = JSON.parse(e.data);
         if (onError) onError(new Error(data.error || 'Stream error'));
-      } catch (error) {
+      } catch {
         if (onError) onError(new Error('Connection error'));
       }
     });
