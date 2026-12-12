@@ -1,359 +1,327 @@
 @import "tailwindcss";
+@import "@fontsource-variable/anybody/standard.css";
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 
-/* ── App palette — gray-black ground, burnished brass, bone ink ────── */
+/*
+ * Debating-chamber green, and painted blocks.
+ * Colour says who is speaking: butter is you; lilac, sky, rose and brick are
+ * the four specialists. The same colours are used in the 3D (three/stage.js).
+ */
 @theme {
-  --font-sans: "Edu TAS Beginner", ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", sans-serif;
-  --font-display: "Edu TAS Beginner", ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-display: "Anybody Variable", system-ui, sans-serif;
 
-  --color-ap-bg: #17181c;
-  --color-ap-surface: #212329;
-  --color-ap-surface-2: #282b32;
-  --color-ap-ink: #eef0ea;
-  --color-ap-ink-soft: #bdc1b8;
-  --color-ap-muted: #8f948c;
-  --color-ap-line: #30343b;
-  --color-ap-line-strong: #41464f;
+  --color-baize: #0e5a45;
+  --color-baize-deep: #0a4737;
+  --color-baize-line: #2f7561;
+  --color-baize-soft: #bfd9cd;
 
-  --color-ap-panel: #121317;
-  --color-ap-panel-2: #1c1e23;
-  --color-ap-panel-ink: #f1f3ed;
-  --color-ap-panel-muted: #9aa093;
-  --color-ap-panel-line: #2b2e34;
+  --color-chalk: #eef3ee;
+  --color-chalk-2: #dfe8e0;
+  --color-chalk-line: #c3d1c6;
+  --color-ink: #0b2620;
+  --color-ink-soft: #41594f;
 
-  --color-ap-accent: #dcded8;
-  --color-ap-accent-ink: #17181c;
-
-  --color-ap-mint: #7ee6a6;
-  --color-ap-mint-soft: #12271b;
-  --color-ap-blue: #86c0ff;
-  --color-ap-blue-soft: #14202f;
-  --color-ap-gold: #ffd257;
-  --color-ap-gold-soft: #2b2411;
-  --color-ap-peach: #ff9a6b;
-  --color-ap-peach-soft: #301812;
-  --color-ap-danger: #ff7c86;
-  --color-ap-danger-soft: #301419;
-
-  --radius-ap: 1.25rem;
-  --radius-ap-sm: 0.875rem;
-
-  --text-ap-sm: 0.875rem;
-  --text-ap-body: 1rem;
-  --text-ap-lead: 1.25rem;
-  --text-ap-head: clamp(2.2rem, 1.6rem + 2.4vw, 3.5rem);
-  --text-ap-display: clamp(3.1rem, 7.4vw, 6rem);
+  --color-butter: #f6c63c;
+  --color-butter-deep: #c2921a;
+  --color-lilac: #b9a5ee;
+  --color-sky: #86bdf0;
+  --color-rose: #f3a0bd;
+  --color-brick: #d9452c;
+  --color-brick-deep: #a52f1b;
 }
 
-/* ── Claymorphism (kept, tuned to the gray-black ground) ───────────── */
-:root {
-  color-scheme: dark;
-
-  --clay-surface: #212329;
-  --clay-surface-muted: #15161a;
-  --clay-highlight: rgba(255, 255, 255, 0.05);
-  --clay-shadow: rgba(0, 0, 0, 0.45);
-  --clay-shadow-soft: rgba(0, 0, 0, 0.35);
-  --clay-shadow-deep: rgba(0, 0, 0, 0.55);
-  --clay-inset-dark: rgba(0, 0, 0, 0.45);
-  --clay-inset-light: rgba(255, 255, 255, 0.05);
-  --clay-edge: rgba(255, 255, 255, 0.08);
-  --clay-accent-glow: rgba(220, 222, 216, 0.18);
-  --clay-radius: 1.35rem;
-  --clay-radius-sm: 0.95rem;
-  --clay-radius-lg: 2rem;
-  --clay-radius-pill: 1.15rem;
-
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-}
-
-.font-display {
-  letter-spacing: 0.01em;
-}
-
-/* ── Base ─────────────────────────────────────────────────────────── */
 @layer base {
   html {
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-  }
-
-  html,
-  body,
-  #root {
-    min-height: 100%;
+    scrollbar-color: var(--color-baize-line) transparent;
   }
 
   body {
-    @apply bg-ap-bg font-sans text-ap-ink antialiased;
-    text-rendering: optimizeLegibility;
+    @apply bg-baize font-sans text-ink antialiased;
+    font-size: 1.0625rem;
+    line-height: 1.55;
   }
 
-  /* Ambient light on a fixed, composited layer — paints once. */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image:
-      radial-gradient(
-        55% 44% at 84% -8%,
-        color-mix(in srgb, var(--color-ap-accent) 6%, transparent),
-        transparent 70%
-      ),
-      radial-gradient(
-        42% 38% at 2% 2%,
-        color-mix(in srgb, var(--color-ap-blue) 4%, transparent),
-        transparent 72%
-      );
-    background-repeat: no-repeat;
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+
+  button,
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
   }
 
   ::selection {
-    background: var(--color-ap-accent);
-    color: var(--color-ap-accent-ink);
+    background: var(--color-butter);
+    color: var(--color-ink);
   }
 
-  :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-ap-accent);
+  :where(a, button, input, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid currentColor;
     outline-offset: 3px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-  }
-
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--color-ap-accent) 32%, transparent)
-      transparent;
-  }
-
-  *::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-
-  *::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  *::-webkit-scrollbar-thumb {
-    border: 2px solid transparent;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--color-ap-accent) 28%, transparent);
-    background-clip: content-box;
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--color-ap-accent) 45%, transparent);
-    background-clip: content-box;
   }
 }
 
-/* ── Surfaces (flat) ──────────────────────────────────────────────── */
 @layer components {
-  .clay {
-    border-radius: var(--clay-radius);
-    border: 1px solid var(--clay-edge);
-    background-color: var(--clay-surface);
+  .shell {
+    width: 100%;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 3.5rem);
   }
 
-  .clay-sm {
-    border-radius: var(--clay-radius-sm);
-    border: 1px solid var(--clay-edge);
-    background-color: var(--clay-surface);
-  }
-
-  .clay-lg {
-    border-radius: var(--clay-radius-lg);
-    border: 1px solid var(--clay-edge);
-    background-color: var(--clay-surface);
-  }
-
-  .clay-interactive {
-    transition: border-color 0.22s ease;
-  }
-
-  .clay-interactive:hover {
-    border-color: color-mix(in srgb, var(--color-ap-accent) 24%, var(--clay-edge));
-  }
-
-  .clay-inset {
-    border-radius: var(--clay-radius-sm);
-    border: 1px solid var(--clay-edge);
-    background-color: var(--clay-surface-muted);
-  }
-
-  .clay-btn {
-    border-radius: var(--clay-radius-pill);
-    border: 1px solid var(--clay-edge);
+  /* A button is a block: a painted face on a solid edge, pressed flat. */
+  .btn {
+    --face: var(--color-butter);
+    --edge: var(--color-butter-deep);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: 0.5rem 1.4rem;
+    border-radius: 0.5rem;
+    background: var(--face);
+    color: var(--color-ink);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 5px 0 var(--edge);
+    margin-bottom: 5px;
     transition:
-      background-color 0.2s ease,
-      border-color 0.2s ease,
-      transform 0.12s var(--ease-out);
+      transform 90ms ease-out,
+      box-shadow 90ms ease-out;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .clay-btn:active {
-      transform: scale(0.98);
-    }
+  .btn:active:not(:disabled) {
+    transform: translateY(5px);
+    box-shadow: 0 0 0 var(--edge);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .clay-btn:active {
-      transform: none;
-    }
+  .btn:disabled {
+    opacity: 0.55;
   }
 
-  .clay-btn-accent {
-    background-color: var(--color-ap-accent);
-    color: var(--color-ap-accent-ink);
+  .btn-chalk {
+    --face: var(--color-chalk);
+    --edge: var(--color-chalk-line);
   }
 
-  .clay-btn-ghost {
-    background-color: var(--clay-surface);
-    color: var(--color-ap-ink);
+  .btn-brick {
+    --face: var(--color-brick-deep);
+    --edge: #6f1c0e;
+    color: #fff;
   }
 
-  .clay-panel {
-    border-radius: var(--clay-radius);
-    border: 1px solid color-mix(in srgb, var(--color-ap-accent) 12%, var(--clay-edge));
-    background-color: var(--color-ap-panel);
-    color: var(--color-ap-panel-ink);
+  .btn-small {
+    min-height: 2.5rem;
+    padding: 0.35rem 1rem;
+    font-size: 1rem;
   }
 
-  .clay-panel-sm {
-    border-radius: var(--clay-radius-sm);
-    border: 1px solid color-mix(in srgb, var(--color-ap-accent) 11%, var(--clay-edge));
-    background-color: var(--color-ap-panel);
-    color: var(--color-ap-panel-ink);
+  .link {
+    font-weight: 600;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
   }
 
-  .clay-icon {
-    border-radius: var(--clay-radius-sm);
-    border: 1px solid var(--clay-edge);
-    background-color: var(--clay-surface);
-    transition:
-      background-color 0.2s ease,
-      border-color 0.2s ease;
+  .link:hover {
+    text-decoration-thickness: 3px;
   }
 
-  .clay-icon:hover {
-    border-color: color-mix(in srgb, var(--color-ap-accent) 26%, var(--clay-edge));
+  .field {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.6rem 0.9rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 0.5rem;
+    background: #fff;
+    color: var(--color-ink);
+    font-size: 1.125rem;
   }
 
-  .clay-pill {
-    border-radius: 999px;
-    border: 1px solid var(--clay-edge);
-    background-color: var(--clay-surface);
-  }
-
-  .clay-track {
-    border-radius: 999px;
-    background-color: var(--clay-surface-muted);
-  }
-
-  .clay-inset-dark {
-    border-radius: var(--clay-radius-sm);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    background-color: var(--color-ap-panel-2);
-  }
-
-  .clay-track-dark {
-    border-radius: 999px;
-    background-color: rgba(255, 255, 255, 0.08);
-  }
-
-  .clay-accent {
-    border-radius: var(--clay-radius-sm);
-    border: 1px solid color-mix(in srgb, var(--color-ap-accent) 55%, transparent);
-    background-color: var(--color-ap-accent);
-    color: var(--color-ap-accent-ink);
-  }
-
-  .clay-panel-dark {
-    --clay-highlight: transparent;
-    --clay-shadow: rgba(0, 0, 0, 0.45);
-    --clay-shadow-soft: rgba(0, 0, 0, 0.32);
-    --clay-shadow-deep: rgba(0, 0, 0, 0.55);
-    --clay-inset-dark: rgba(0, 0, 0, 0.4);
-    --clay-inset-light: rgba(255, 255, 255, 0.05);
-  }
-
-  /* ── Static symbiote echo ──────────────────────────────────────── */
-  .venom-card {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .venom-card::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.3s var(--ease-out);
-    background: radial-gradient(
-      120% 90% at 100% 0%,
-      color-mix(in srgb, var(--color-ap-accent) 10%, transparent),
-      transparent 62%
-    );
-  }
-
-  .venom-card:hover::after {
+  .field::placeholder {
+    color: #5f746a;
     opacity: 1;
   }
 
-  /* Brand mark — a porcelain-lit tile with a small accent diamond. */
-  .venom-eye {
+  /* ── Landing: one sticky scene, with the copy scrolling over it ── */
+  .story {
     position: relative;
-    overflow: hidden;
-    background: linear-gradient(150deg, #26282f 0%, #14161a 70%);
-    box-shadow:
-      0 4px 12px rgba(0, 0, 0, 0.4),
-      inset 0 0 0 1px rgba(220, 222, 216, 0.28);
   }
 
-  .venom-eye::before {
-    content: "";
-    position: absolute;
+  .story-scene {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 42svh;
+    background: var(--color-baize);
+  }
+
+  .story-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 2rem;
+  }
+
+  .story-test {
+    min-height: 58svh;
+  }
+
+  @media (min-width: 1024px) {
+    .story-scene {
+      height: 100svh;
+      margin-bottom: -100svh;
+    }
+
+    .story-copy {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .story-panel > * {
+      pointer-events: auto;
+      width: min(31rem, 43vw);
+    }
+
+    .story-panel {
+      min-height: 100svh;
+      padding-block: 5.5rem 2.5rem;
+    }
+  }
+
+  /* A tall stack sinks out of view instead of ending on a hard edge. */
+  .fade-bottom {
+    mask-image: linear-gradient(#000 88%, transparent);
+  }
+
+  .dialog-scrim {
+    position: fixed;
     inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(
-      120% 120% at 20% 0%,
-      rgba(220, 222, 216, 0.18),
-      transparent 60%
-    );
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+    background: rgb(5 32 25 / 0.72);
   }
 
-  .venom-eye::after {
-    content: "";
-    position: absolute;
-    inset: 36%;
-    border-radius: 2px;
-    transform: rotate(45deg);
-    background: var(--color-ap-accent);
-    box-shadow: 0 0 8px rgba(220, 222, 216, 0.45);
+  .dialog {
+    position: relative;
+    width: 100%;
+    max-height: 88svh;
+    overflow-y: auto;
+    border-radius: 0.75rem;
+    background: var(--color-chalk);
+    color: var(--color-ink);
+    padding: clamp(1.5rem, 4vw, 2.25rem);
+    outline: none;
   }
 
-  .goo-underline {
-    position: absolute;
-    left: 2%;
-    right: 2%;
-    bottom: 0.06em;
-    height: 0.32em;
-    z-index: -1;
-    border-radius: 60% 40% 55% 45% / 70% 60% 40% 30%;
-    background: color-mix(in srgb, var(--color-ap-accent) 45%, transparent);
+  /* ── Panel replies (markdown) ── */
+  .prose-reply {
+    max-width: 68ch;
+    overflow-wrap: anywhere;
+  }
+
+  .prose-reply > * + * {
+    margin-top: 0.8em;
+  }
+
+  .prose-reply :is(h3, h4, h5) {
+    font-family: var(--font-display);
+    font-weight: 750;
+    font-size: 1.2rem;
+    margin-top: 1.4em;
+  }
+
+  .prose-reply ul {
+    list-style: disc;
+    padding-left: 1.4rem;
+  }
+
+  .prose-reply ol {
+    list-style: decimal;
+    padding-left: 1.4rem;
+  }
+
+  .prose-reply li + li {
+    margin-top: 0.3em;
+  }
+
+  .prose-reply a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .prose-reply blockquote {
+    border-left: 4px solid var(--color-chalk-line);
+    padding-left: 1rem;
+    color: var(--color-ink-soft);
+  }
+
+  .prose-reply :is(code, pre) {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.92em;
+    background: var(--color-chalk-2);
+    border-radius: 0.3rem;
+  }
+
+  .prose-reply code {
+    padding: 0.1em 0.35em;
+  }
+
+  .prose-reply pre {
+    padding: 0.9rem;
+    overflow-x: auto;
+  }
+
+  .prose-reply pre code {
+    padding: 0;
+    background: none;
+  }
+
+  .prose-reply .table-wrap {
+    overflow-x: auto;
+  }
+
+  .prose-reply :is(th, td) {
+    border-bottom: 1px solid var(--color-chalk-line);
+    padding: 0.5rem 1rem 0.5rem 0;
+    text-align: left;
+    vertical-align: top;
+  }
+}
+
+@keyframes working {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.is-working {
+  animation: working 0.7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-working {
+    animation: none;
+  }
+
+  .btn {
+    transition: none;
   }
 }

@@ -9,37 +9,23 @@ const Profile = lazy(() => import('./pages/Profile'));
 
 function RouteFallback() {
   return (
-    <div
-      className="grid min-h-svh place-items-center bg-ap-bg font-sans text-sm text-ap-muted"
-      aria-busy="true"
-      aria-live="polite"
-    >
+    <p className="grid min-h-svh place-items-center text-chalk" role="status">
       Loading…
-    </div>
+    </p>
   );
 }
 
 function NotFound() {
   return (
-    <div className="grid min-h-svh place-items-center bg-ap-bg px-6 text-center font-sans text-ap-ink">
-      <div>
-        <p className="font-display text-6xl font-semibold tracking-[-0.04em] text-ap-accent">
-          404
-        </p>
-        <h1 className="mt-3 text-2xl font-semibold tracking-[-0.03em]">
-          Page not found
-        </h1>
-        <p className="mt-2 text-sm text-ap-ink-soft">
-          That route doesn&apos;t exist.
-        </p>
-        <Link
-          to="/"
-          className="clay-btn clay-btn-accent mt-6 inline-flex h-11 items-center justify-center px-5 text-sm font-semibold text-ap-accent-ink hover:bg-ap-accent/85"
-        >
-          Back to the arena
-        </Link>
-      </div>
-    </div>
+    <main className="shell grid min-h-svh content-center justify-items-start text-chalk">
+      <h1 className="text-5xl">This page doesn&apos;t exist</h1>
+      <p className="mt-4 text-baize-soft">
+        The link may be old, or the address may have a typo.
+      </p>
+      <Link to="/" className="btn mt-8">
+        Go to the home page
+      </Link>
+    </main>
   );
 }
 

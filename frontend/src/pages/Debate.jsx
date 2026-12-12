@@ -1,546 +1,89 @@
 // debate-ui/src/pages/Debate.jsx
 
-import { useState, useEffect, useRef, memo } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { motion as Motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { debateService, DebateStream } from '../services/debateService';
 import { API_ROOT } from '../services/config';
-import { useDialogA11y } from '../hooks/useDialogA11y';
-import VenomButton from '../components/VenomButton';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import {
-  Search,
-  BookOpen,
-  HelpCircle,
-  Flame,
-  ChevronDown,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  History,
-  Zap,
-  ArrowUp,
-} from 'lucide-react';
+import { scoreOf } from '../services/insights';
+import { AGENTS, SPECIALISTS } from '../specialists';
+import SceneCanvas from '../three/SceneCanvas';
+import Dialog from '../components/Dialog';
+import Logo from '../components/Logo';
+import MarkdownMessage from '../components/MarkdownMessage';
+import TurnInsights from '../components/TurnInsights';
 import PreviousDebatesSidebar from '../components/PreviousDebatesSidebar';
 
-const BTN_GHOST =
-  'clay-btn clay-btn-ghost inline-flex items-center justify-center gap-2 px-4 font-medium leading-none text-ap-ink hover:bg-ap-ink/5 disabled:cursor-not-allowed disabled:opacity-50';
-
-const CHIP =
-  'clay-pill inline-flex h-6 items-center gap-1.5 whitespace-nowrap px-2.5 text-[11px] font-semibold text-ap-ink-soft';
-
-const KICKER =
-  'text-[11px] font-semibold uppercase leading-tight tracking-[0.18em] text-ap-muted';
-
-const DIFFICULTY_COLORS = {
-  casual: 'var(--color-ap-mint)',
-  standard: 'var(--color-ap-gold)',
-  expert: 'var(--color-ap-peach)',
-};
+const loadStack = () => import('../three/TurnStack');
 
 const STARTERS = [
-  'Here is my opening case on this motion.',
+  'Here is my opening case: ',
   'Start with the strongest argument against me.',
-  'Where is my argument weakest right now?',
+  'What would I have to prove to win this?',
 ];
 
-const EASE_OUT = [0.23, 1, 0.32, 1];
+const prefersReducedMotion = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// A quiet message entrance: a short fade and drift, nothing more.
-const bubbleIn = (reduce) =>
-  reduce
-    ? {
-        initial: { opacity: 0 },
-        animate: { opacity: 1 },
-        transition: { duration: 0.18 },
-      }
-    : {
-        initial: { opacity: 0, y: 8 },
-        animate: { opacity: 1, y: 0 },
-        transition: { duration: 0.26, ease: EASE_OUT },
-      };
+// Memoized so only the streaming message re-renders per update.
+const Message = memo(function Message({ msg }) {
+  if (msg.role === 'user')
+    return (
+      <div className="ml-auto w-fit max-w-[min(56ch,88%)] rounded-lg bg-butter px-5 py-3.5">
+        <p className="sr-only">You said:</p>
+        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.content}</p>
+      </div>
+    );
 
-// ============================================================================
-// MARKDOWN RENDERER
-// ============================================================================
-const MarkdownMessage = memo(function MarkdownMessage({ content }) {
-  if (!content) return null;
   return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      components={{
-        p: ({ children }) => (
-          <p className="mb-[0.65em] text-[15px] leading-[1.75] text-ap-ink-soft last:mb-0">
-            {children}
-          </p>
-        ),
-        strong: ({ children }) => (
-          <strong className="font-bold text-ap-ink">{children}</strong>
-        ),
-        em: ({ children }) => <em className="italic text-ap-ink-soft">{children}</em>,
-        ul: ({ children }) => <ul className="my-1.5 list-disc pl-5">{children}</ul>,
-        ol: ({ children }) => <ol className="my-1.5 list-decimal pl-5">{children}</ol>,
-        li: ({ children }) => (
-          <li className="mb-1 text-[15px] leading-relaxed text-ap-ink-soft">
-            {children}
-          </li>
-        ),
-        blockquote: ({ children }) => (
-          <blockquote className="my-2.5 border-l-2 border-ap-accent pl-3.5 italic text-ap-muted">
-            {children}
-          </blockquote>
-        ),
-        a: ({ children, href }) => (
-          <a
-            className="text-ap-ink underline underline-offset-2"
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {children}
-          </a>
-        ),
-        h1: ({ children }) => (
-          <h3 className="mt-5 mb-2 text-xl font-bold tracking-[-0.02em] text-ap-ink">
-            {children}
-          </h3>
-        ),
-        h2: ({ children }) => (
-          <h4 className="mt-4 mb-2 text-lg font-bold tracking-[-0.02em] text-ap-ink">
-            {children}
-          </h4>
-        ),
-        h3: ({ children }) => (
-          <h5 className="mt-4 mb-1.5 text-base font-semibold text-ap-ink">
-            {children}
-          </h5>
-        ),
-        pre: ({ children }) => (
-          <pre className="clay-sm my-2.5 overflow-x-auto p-3.5">
-            {children}
-          </pre>
-        ),
-        code: ({ className, children }) => (
-          <code
-            className={
-              /language-/.test(className || '')
-                ? 'font-mono text-[0.82em] leading-relaxed text-ap-ink-soft'
-                : 'clay-pill px-1.5 py-0.5 font-mono text-[0.82em] text-ap-ink'
-            }
-          >
-            {children}
-          </code>
-        ),
-        hr: () => <hr className="my-4 border-ap-line" />,
-        table: ({ children }) => (
-          <div className="my-2.5 overflow-x-auto">
-            <table className="w-full border-collapse text-sm">{children}</table>
-          </div>
-        ),
-        th: ({ children }) => (
-          <th className="border border-ap-line bg-ap-surface-2 px-2.5 py-2 text-left font-semibold text-ap-ink">
-            {children}
-          </th>
-        ),
-        td: ({ children }) => (
-          <td className="border border-ap-line px-2.5 py-2 align-top text-ap-ink-soft">
-            {children}
-          </td>
-        ),
-      }}
-    >
-      {content}
-    </ReactMarkdown>
+    <div>
+      <p className="sr-only">The panel replied:</p>
+      {msg.content && <MarkdownMessage content={msg.content} />}
+      {msg.insights && <TurnInsights insights={msg.insights} />}
+    </div>
   );
 });
 
-// ============================================================================
-// AGENT INSIGHTS
-// ============================================================================
-const AGENT_CONFIG = {
-  analyzer: { label: 'Analyzer', icon: Search, color: 'var(--color-ap-ink)' },
-  researcher: { label: 'Researcher', icon: BookOpen, color: 'var(--color-ap-blue)' },
-  socratic_questioner: {
-    label: 'Socratic',
-    icon: HelpCircle,
-    color: 'var(--color-ap-gold)',
-  },
-  devils_advocate: {
-    label: "Devil's Advocate",
-    icon: Flame,
-    color: 'var(--color-ap-peach)',
-  },
-};
-
-function MessageInsights({ insights }) {
-  const [openAgent, setOpenAgent] = useState(null);
-  const active = Object.entries(insights).filter(([, v]) => v !== null);
-  if (active.length === 0) return null;
-
+/** The four specialists; a filled block means that one spoke on this turn. */
+function PanelStatus({ spoke, isLoading, hasTurns }) {
   return (
-    <div className="mt-2.5">
-      <div className="flex flex-wrap gap-1.5">
-        {active.map(([agent]) => {
-          const cfg = AGENT_CONFIG[agent];
-          if (!cfg) return null;
-          const Icon = cfg.icon;
-          const isOpen = openAgent === agent;
+    <div>
+      <h2 className="text-lg">
+        {isLoading ? 'Testing your argument' : hasTurns ? 'Who spoke last turn' : 'Your panel'}
+      </h2>
+      <ul className="mt-3 grid gap-2">
+        {AGENTS.map((agent) => {
+          const active = spoke.includes(agent) || (!hasTurns && !isLoading);
           return (
-            <Motion.button
+            <li
               key={agent}
-              type="button"
-              onClick={() => setOpenAgent(isOpen ? null : agent)}
-              whileTap={{ scale: 0.98 }}
-              className={`clay-pill inline-flex h-7 items-center gap-1.5 px-2.5 text-[11px] font-semibold transition-colors ${
-                isOpen
-                  ? 'border-transparent bg-ap-panel text-ap-panel-ink'
-                  : 'border-ap-line text-ap-ink-soft hover:border-ap-line-strong'
-              }`}
+              className={`flex items-center gap-3 ${active ? '' : 'text-baize-soft'}`}
             >
-              <Icon size={11} style={{ color: isOpen ? 'currentColor' : cfg.color }} />
-              {cfg.label}
-              <Motion.span
-                animate={{ rotate: isOpen ? 180 : 0 }}
-                transition={{ duration: 0.2 }}
-                className="inline-flex"
-              >
-                <ChevronDown size={11} />
-              </Motion.span>
-            </Motion.button>
+              <span
+                className="h-4 w-4 rounded-[3px] border-2"
+                style={{
+                  borderColor: SPECIALISTS[agent].color,
+                  backgroundColor: active ? SPECIALISTS[agent].color : 'transparent',
+                }}
+                aria-hidden="true"
+              />
+              {SPECIALISTS[agent].name}
+              {hasTurns && !active && !isLoading && <span className="sr-only"> (did not speak)</span>}
+            </li>
           );
         })}
-      </div>
-
-      <div
-        className="grid transition-[grid-template-rows,opacity] duration-200 ease-out"
-        style={{
-          gridTemplateRows: openAgent && insights[openAgent] ? '1fr' : '0fr',
-          opacity: openAgent && insights[openAgent] ? 1 : 0,
-        }}
-      >
-        <div className="min-h-0 overflow-hidden">
-          {openAgent && insights[openAgent] && (
-            <div
-              className="clay mt-2 border-l p-4"
-              style={{ borderLeftColor: AGENT_CONFIG[openAgent]?.color }}
-            >
-              {openAgent === 'analyzer' && <AnalyzerDetail output={insights.analyzer} />}
-              {openAgent === 'researcher' && (
-                <ResearcherDetail output={insights.researcher} />
-              )}
-              {openAgent === 'socratic_questioner' && (
-                <SocraticDetail output={insights.socratic_questioner} />
-              )}
-              {openAgent === 'devils_advocate' && (
-                <AdvocateDetail output={insights.devils_advocate} />
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+      </ul>
     </div>
   );
 }
 
-function AnalyzerDetail({ output }) {
-  let data;
-  try {
-    data = typeof output === 'string' ? JSON.parse(output) : output;
-  } catch {
-    return null;
-  }
-  const score = data.argument_strength?.overall_score;
-  const tone =
-    score >= 7
-      ? 'var(--color-ap-mint)'
-      : score >= 5
-        ? 'var(--color-ap-gold)'
-        : 'var(--color-ap-peach)';
+const FRESH_INSIGHTS = {
+  analyzer: null,
+  researcher: null,
+  socratic_questioner: null,
+  devils_advocate: null,
+};
 
-  return (
-    <div>
-      {data.argument_strength && (
-        <div>
-          <div className="mb-2 flex items-baseline justify-between gap-3">
-            <p className="text-sm font-semibold text-ap-ink">Argument quality</p>
-            <span className="text-sm font-bold tabular-nums text-ap-ink">
-              {score}/10
-            </span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-ap-line">
-            <Motion.div
-              initial={{ scaleX: 0 }}
-              animate={{
-                scaleX: Math.min(
-                  Math.max((Number.isFinite(score) ? score : 0) / 10, 0),
-                  1
-                ),
-              }}
-              transition={{ duration: 0.7, ease: 'easeOut' }}
-              className="h-full w-full origin-left rounded-full"
-              style={{ backgroundColor: tone }}
-            />
-          </div>
-          {data.argument_strength.breakdown && (
-            <p className="mt-2 text-sm leading-relaxed text-ap-muted">
-              {data.argument_strength.breakdown}
-            </p>
-          )}
-        </div>
-      )}
-
-      {data.fallacies_detected?.length > 0 && (
-        <div className="mt-4">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ap-muted">
-            Logical issues
-          </p>
-          {data.fallacies_detected.map((f, i) => (
-            <div
-              key={i}
-              className="clay-sm mb-1.5 px-3 py-2.5 last:mb-0"
-            >
-              <p className="text-sm font-semibold capitalize text-ap-ink">
-                {f.type?.replace(/_/g, ' ')}
-              </p>
-              <p className="mt-0.5 text-sm leading-relaxed text-ap-ink-soft">
-                {f.explanation}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {data.implicit_assumptions?.length > 0 && (
-        <div className="mt-4">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ap-muted">
-            Assumptions
-          </p>
-          {data.implicit_assumptions.slice(0, 2).map((a, i) => (
-            <p key={i} className="mb-1 text-sm leading-relaxed text-ap-ink-soft">
-              · {a.assumption || a}
-            </p>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ResearcherDetail({ output }) {
-  let data;
-  try {
-    data = typeof output === 'string' ? JSON.parse(output) : output;
-  } catch {
-    return null;
-  }
-  const supporting = data.supporting_evidence || [];
-  const opposing = data.opposing_evidence || [];
-  const sc = data.overall_evidence_strength
-    ? {
-        strong_support: {
-          label: 'Strong support',
-          color: 'var(--color-ap-mint)',
-          Icon: TrendingUp,
-        },
-        mixed: { label: 'Mixed evidence', color: 'var(--color-ap-gold)', Icon: Minus },
-        strong_opposition: {
-          label: 'Mostly against',
-          color: 'var(--color-ap-peach)',
-          Icon: TrendingDown,
-        },
-      }[data.overall_evidence_strength]
-    : null;
-
-  return (
-    <div>
-      {sc && (
-        <div className="mb-3 flex items-center gap-2">
-          <sc.Icon size={13} style={{ color: sc.color }} />
-          <p className="text-sm font-semibold" style={{ color: sc.color }}>
-            {sc.label} · {data.total_sources_found || 0} sources
-          </p>
-        </div>
-      )}
-
-      {data.strongest_source && (
-        <div className="mt-3 first:mt-0">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ap-muted">
-            Most credible
-          </p>
-          <p className="text-sm leading-relaxed text-ap-ink-soft">
-            {data.strongest_source.title || data.strongest_source.source_name}
-          </p>
-        </div>
-      )}
-
-      {supporting.length > 0 && (
-        <div className="mt-4">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ap-muted">
-            Supporting ({supporting.length})
-          </p>
-          {supporting.slice(0, 2).map((ev, i) => (
-            <div
-              key={i}
-              className="mb-1.5 clay-sm bg-ap-mint-soft px-3 py-2.5 last:mb-0"
-            >
-              <p className="text-sm font-semibold text-ap-ink">{ev.source_name}</p>
-              {ev.key_finding && (
-                <p className="mt-0.5 text-sm leading-relaxed text-ap-ink-soft">
-                  {ev.key_finding}
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {opposing.length > 0 && (
-        <div className="mt-4">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ap-muted">
-            Opposing ({opposing.length})
-          </p>
-          {opposing.slice(0, 2).map((ev, i) => (
-            <div
-              key={i}
-              className="mb-1.5 clay-sm bg-ap-peach-soft px-3 py-2.5 last:mb-0"
-            >
-              <p className="text-sm font-semibold text-ap-ink">{ev.source_name}</p>
-              {ev.key_finding && (
-                <p className="mt-0.5 text-sm leading-relaxed text-ap-ink-soft">
-                  {ev.key_finding}
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SocraticDetail({ output }) {
-  let data;
-  try {
-    data = typeof output === 'string' ? JSON.parse(output) : output;
-  } catch {
-    return null;
-  }
-  return (
-    <div>
-      {data.questions?.map((q, i) => (
-        <div
-          key={i}
-          className="clay-sm mb-1.5 px-3 py-2.5 last:mb-0"
-        >
-          <p className="text-sm font-semibold text-ap-ink">{q.question_text || q}</p>
-          {q.question_type && (
-            <p className="mt-0.5 text-sm capitalize text-ap-muted">
-              {q.question_type.replace(/_/g, ' ')}
-            </p>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function AdvocateDetail({ output }) {
-  let data;
-  try {
-    data = typeof output === 'string' ? JSON.parse(output) : output;
-  } catch {
-    return null;
-  }
-  return (
-    <div>
-      {data.opposing_position && (
-        <div className="mb-1.5 clay-sm bg-ap-peach-soft px-3 py-2.5">
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-ap-muted">
-            Counter-position
-          </p>
-          <p className="text-sm leading-relaxed text-ap-ink-soft">
-            {data.opposing_position.statement || data.opposing_position}
-          </p>
-        </div>
-      )}
-      {data.counter_arguments?.slice(0, 2).map((arg, i) => (
-        <div
-          key={i}
-          className="mb-1.5 clay-sm bg-ap-peach-soft px-3 py-2.5 last:mb-0"
-        >
-          <p className="text-sm font-semibold capitalize text-ap-ink">
-            {arg.type?.replace(/_/g, ' ')}
-          </p>
-          <p className="mt-0.5 text-sm leading-relaxed text-ap-ink-soft">
-            {arg.argument}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// ============================================================================
-// MESSAGE ROW (memoized — only the streaming message re-renders per update)
-// ============================================================================
-const MessageRow = memo(function MessageRow({ msg, reduceMotion }) {
-  return (
-    <Motion.div
-      {...bubbleIn(reduceMotion)}
-      exit={{ opacity: 0 }}
-      className={`mb-7 flex items-start gap-3 ${
-        msg.role === 'user' ? 'justify-end' : ''
-      }`}
-    >
-      {msg.role === 'assistant' && (
-        <div
-          className="venom-eye mt-0.5 h-8 w-8 shrink-0 rounded-[10px]"
-          aria-hidden="true"
-        />
-      )}
-
-      <div
-        className={
-          msg.role === 'user'
-            ? 'min-w-0 max-w-[82%] flex-none max-[700px]:max-w-[88%]'
-            : 'min-w-0 flex-1'
-        }
-      >
-        {msg.role === 'assistant' ? (
-          <div className="clay px-5 py-4">
-            {msg.content ? (
-              <MarkdownMessage content={msg.content} />
-            ) : (
-              <span className="text-[15px] text-ap-muted">…</span>
-            )}
-          </div>
-        ) : (
-          <div className="clay-panel px-4 py-3 text-ap-panel-ink">
-            <p className="whitespace-pre-wrap text-[15px] leading-relaxed">
-              {msg.content}
-            </p>
-          </div>
-        )}
-        {msg.role === 'assistant' && msg.insights && (
-          <MessageInsights insights={msg.insights} />
-        )}
-      </div>
-
-      {msg.role === 'user' && (
-        <div className="clay-sm mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center text-[10px] font-bold tracking-[0.08em] text-ap-muted">
-          U
-        </div>
-      )}
-    </Motion.div>
-  );
-});
-
-// ============================================================================
-// MAIN PAGE
-// ============================================================================
-function Debate() {
-  const { sessionId } = useParams();
+function DebateSession({ sessionId }) {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -550,59 +93,56 @@ function Debate() {
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [feedback, setFeedback] = useState(null);
   const [currentStream, setCurrentStream] = useState(null);
-  const [currentAgent, setCurrentAgent] = useState(null);
-  const [statusMessage, setStatusMessage] = useState('');
+  const [reported, setReported] = useState([]);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const reduceMotion = useReducedMotion();
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [sessionMeta, setSessionMeta] = useState({});
 
-  const pendingInsightsRef = useRef({
-    analyzer: null,
-    researcher: null,
-    socratic_questioner: null,
-    devils_advocate: null,
-  });
+  const pendingInsightsRef = useRef(FRESH_INSIGHTS);
   const inputRef = useRef(null);
   const scrollRef = useRef(null);
   const autoScrollRef = useRef(true);
-  const feedbackDialogRef = useRef(null);
-  const confirmDialogRef = useRef(null);
 
-  const [confirmEnd, setConfirmEnd] = useState(false);
-  const [notice, setNotice] = useState('');
+  const topic = location.state?.topic || sessionMeta.topic || 'Your debate';
+  const difficulty =
+    location.state?.difficulty || sessionMeta.difficulty || 'standard';
 
   const closeFeedback = () => {
     setFeedback(null);
     navigate('/');
   };
 
-  useDialogA11y({
-    isOpen: Boolean(feedback),
-    onClose: closeFeedback,
-    containerRef: feedbackDialogRef,
-  });
+  const replies = useMemo(
+    () => messages.filter((m) => m.role === 'assistant'),
+    [messages]
+  );
+  const finished = isLoading ? replies.slice(0, -1) : replies;
+  // A string key keeps the 3D from updating on every streamed word.
+  const scoreKey = JSON.stringify(finished.map((m) => scoreOf(m.insights)));
+  const scores = useMemo(() => JSON.parse(scoreKey), [scoreKey]);
+  const scored = scores.filter((s) => s !== null);
+  const average = scored.length
+    ? scored.reduce((a, b) => a + b, 0) / scored.length
+    : null;
+  const lastInsights = finished[finished.length - 1]?.insights;
+  const spoke = isLoading
+    ? reported
+    : AGENTS.filter((agent) => lastInsights?.[agent]);
 
-  useDialogA11y({
-    isOpen: confirmEnd,
-    onClose: () => setConfirmEnd(false),
-    containerRef: confirmDialogRef,
-  });
+  const scrollToTurn = useCallback((index) => {
+    scrollRef.current
+      ?.querySelector(`[data-turn="${index}"]`)
+      ?.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'start',
+      });
+  }, []);
 
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(''), 5000);
-    return () => clearTimeout(t);
-  }, [notice]);
-
-  const [sessionMeta, setSessionMeta] = useState({
-    topic: location.state?.topic || null,
-    difficulty: location.state?.difficulty || null,
-  });
-
-  const topic = location.state?.topic || sessionMeta.topic || 'Debate Topic';
-  const difficulty =
-    location.state?.difficulty || sessionMeta.difficulty || 'standard';
-  const turnCount = Math.floor(messages.length / 2);
-  const difficultyColor = DIFFICULTY_COLORS[difficulty] || DIFFICULTY_COLORS.standard;
+  const sceneProps = useMemo(
+    () => ({ scores, pending: isLoading, onSelect: scrollToTurn }),
+    [scores, isLoading, scrollToTurn]
+  );
 
   const handleScroll = () => {
     const el = scrollRef.current;
@@ -611,20 +151,29 @@ function Debate() {
       el.scrollHeight - el.scrollTop - el.clientHeight < 120;
   };
 
-  // Only on a new message — never on every streamed token.
+  // On a new message and when a reply finishes, never on every streamed token.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || !autoScrollRef.current) return;
     el.scrollTo({
       top: el.scrollHeight,
-      behavior: reduceMotion ? 'auto' : 'smooth',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     });
-  }, [messages.length, reduceMotion]);
+  }, [messages.length, isLoading]);
+
+  // Grow the box with the argument, up to its max-height.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [input]);
 
   useEffect(() => {
     const loadPreviousMessages = async () => {
       try {
         const res = await fetch(`${API_ROOT}/user/debate/${sessionId}/turns`);
+        if (!res.ok) throw new Error(`${res.status}`);
         const data = await res.json();
         if (data.topic) {
           setSessionMeta({
@@ -649,6 +198,7 @@ function Debate() {
         );
       } catch (error) {
         console.error(error);
+        setNotice('Earlier turns could not be loaded. Check that the server is running, then reload.');
       } finally {
         setLoadingHistory(false);
       }
@@ -664,6 +214,8 @@ function Debate() {
     const userInput = input;
     setInput('');
     setIsLoading(true);
+    setReported([]);
+    autoScrollRef.current = true;
     pendingInsightsRef.current = {
       analyzer: null,
       researcher: null,
@@ -711,37 +263,50 @@ function Debate() {
         },
         onAgentOutput: (agent, output) => {
           pendingInsightsRef.current = { ...pendingInsightsRef.current, [agent]: output };
-          setCurrentAgent(agent);
-          setStatusMessage(`${agent.replace(/_/g, ' ')} working…`);
-          setTimeout(() => setCurrentAgent((c) => (c === agent ? null : c)), 500);
+          setReported((p) => (p.includes(agent) ? p : [...p, agent]));
         },
         onComplete: (data) => {
           cancelFlush();
           flushTokens();
           setIsLoading(false);
-          setCurrentAgent(null);
-          setStatusMessage('');
           const fi = { ...pendingInsightsRef.current };
           setMessages((p) => {
             const n = [...p];
             if (n[idx]) n[idx] = { ...n[idx], insights: fi };
             return n;
           });
+          restoreFormatting(idx);
           if (data.debate_ended && data.growth_feedback) setFeedback(data.growth_feedback);
         },
         onError: (err) => {
           console.error(err);
           cancelFlush();
           tokenBuffer = '';
-          setIsLoading(false);
-          setCurrentAgent(null);
-          setStatusMessage('');
           handleFallback(userInput, idx);
         },
       });
       setCurrentStream(stream);
     } catch {
       setIsLoading(false);
+    }
+  };
+
+  // Tokens stream as single words, which loses paragraphs and lists. The saved
+  // turn still has them, so swap it in once the reply is complete.
+  const restoreFormatting = async (idx) => {
+    try {
+      const res = await fetch(`${API_ROOT}/user/debate/${sessionId}/turns`);
+      const saved = (await res.json()).turns?.[(idx - 1) / 2]?.ai_response;
+      if (!saved) return;
+      setMessages((p) =>
+        p.map((m, i) => (i === idx && m.role === 'assistant' ? { ...m, content: saved } : m))
+      );
+      requestAnimationFrame(() => {
+        const el = scrollRef.current;
+        if (el && autoScrollRef.current) el.scrollTop = el.scrollHeight;
+      });
+    } catch {
+      // The streamed text is complete, just less neatly laid out.
     }
   };
 
@@ -755,11 +320,14 @@ function Debate() {
       });
       if (res.debate_ended && res.growth_feedback) setFeedback(res.growth_feedback);
     } catch {
-      setNotice('Failed to send your message. Please try again.');
+      // Take the unanswered turn back out, and return the text to the box.
+      setMessages((p) => p.slice(0, idx - 1));
+      setInput(userInput);
+      setNotice('Your argument was not sent. Check that the server is running, then try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
-
-  const handleEndDebate = () => setConfirmEnd(true);
 
   const doEndDebate = async () => {
     setConfirmEnd(false);
@@ -767,18 +335,12 @@ function Debate() {
       await debateService.endDebate(sessionId);
       navigate('/');
     } catch {
-      setNotice('Failed to end the debate. Please try again.');
+      setNotice('The debate is still open because the server did not respond. Try again.');
     }
   };
 
-  const handleSelectDebate = (debate) => {
-    navigate(`/debate/${debate.sessionId}`, {
-      state: { topic: debate.topic, difficulty: debate.difficulty, isResume: true },
-    });
-  };
-
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSendMessage();
     }
@@ -795,396 +357,264 @@ function Debate() {
     inputRef.current?.focus();
   };
 
+  const isWaiting = isLoading && messages[messages.length - 1]?.content === '';
+  const turnNumber = Math.max(1, Math.ceil(messages.length / 2) + (isLoading ? 0 : 1));
+
   return (
-    <div className="flex h-svh flex-col overflow-hidden bg-ap-bg font-sans text-ap-ink selection:bg-ap-accent selection:text-ap-accent-ink">
-      <header className="shrink-0 border-b border-ap-line bg-ap-bg">
-        <div className="mx-auto flex min-h-[76px] w-full max-w-[1120px] flex-wrap items-center justify-between gap-5 px-5 py-3 sm:px-8">
-          <div className="flex min-w-0 flex-1 items-center gap-4 max-[700px]:flex-wrap">
-            <button
-              type="button"
-              className="inline-flex items-center gap-2.5 text-lg font-bold tracking-[-0.025em] text-ap-ink"
-              onClick={() => navigate('/')}
-              aria-label="Back to DebateAI home"
-            >
-              <span
-                className="venom-eye inline-flex h-[28px] w-[28px] items-center justify-center rounded-[9px]"
-                aria-hidden="true"
-              />
-              <span className="font-display max-[700px]:hidden">DebateAI</span>
-            </button>
-
-            <span className="h-[30px] w-px bg-ap-line max-[700px]:hidden" aria-hidden="true" />
-
-            <div className="min-w-0">
-              <span className={`mb-1 block ${KICKER}`}>Motion</span>
-              <h1
-                className="m-0 max-w-[40ch] truncate text-lg font-semibold leading-tight tracking-[-0.02em] text-ap-ink max-[700px]:max-w-full"
-                title={topic}
-              >
-                {topic}
-              </h1>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                <span className={CHIP}>
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: difficultyColor }}
-                  />
-                  <span className="capitalize">{difficulty}</span>
-                </span>
-                <span className={`${CHIP} text-ap-muted`}>Turn {turnCount}</span>
-                <AnimatePresence>
-                  {currentAgent && (
-                    <Motion.span
-                      initial={{ opacity: 0, x: -6 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -6 }}
-                      className="clay-pill inline-flex h-6 items-center gap-1.5 whitespace-nowrap border border-ap-mint/35 bg-ap-mint/10 px-2.5 text-[11px] font-semibold text-ap-mint"
-                    >
-                      <Motion.span
-                        className="h-1.5 w-1.5 rounded-full bg-current"
-                        animate={{ opacity: [0.35, 1, 0.35] }}
-                        transition={{ repeat: Infinity, duration: 1.1 }}
-                      />
-                      {currentAgent.replace(/_/g, ' ')}
-                    </Motion.span>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2 max-[700px]:ml-0.5">
-            <button
-              type="button"
-              className="clay-icon inline-flex h-11 w-11 shrink-0 items-center justify-center text-ap-ink"
-              onClick={() => setIsHistoryOpen(true)}
-              aria-label="Debate history"
-              title="Debate history"
-            >
-              <History size={17} />
-            </button>
-            <button
-              type="button"
-              className={`${BTN_GHOST} h-[38px] px-3 text-sm text-ap-ink-soft hover:border-ap-danger/45 hover:bg-ap-danger/5 hover:text-ap-danger`}
-              onClick={handleEndDebate}
-            >
-              <span className="hidden sm:inline">End debate</span>
-              <span className="sm:hidden">End</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="sr-only" role="status" aria-live="polite">
-        {isLoading ? statusMessage || 'Assembling the panel' : ''}
-      </div>
-
-      <main
-        ref={scrollRef}
-        onScroll={handleScroll}
-        className="min-h-0 flex-1 overflow-y-auto"
+    <div className="grid h-svh lg:grid-cols-[minmax(20rem,27rem)_1fr]">
+      <aside
+        className="relative hidden min-h-0 flex-col bg-baize text-chalk lg:flex"
+        aria-label="Your argument so far"
       >
-        <div className="mx-auto w-full max-w-[860px] px-5 pb-7 pt-7 sm:px-8 sm:pt-10">
-          {loadingHistory ? (
-            <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-sm text-ap-muted">
-              <span className="h-[34px] w-[34px] animate-spin rounded-full border-2 border-ap-line border-t-ap-ink" />
-              <span>Loading the transcript…</span>
-            </div>
-          ) : messages.length === 0 && !isLoading ? (
-            <div className="flex min-h-[55vh] items-center justify-center py-10">
-              <div className="w-full max-w-[540px]">
-                <span className={KICKER}>The floor is yours</span>
-                <h2 className="mt-3.5 font-display text-4xl font-semibold leading-none tracking-[-0.035em] sm:text-5xl">
-                  Make your <em className="not-italic text-ap-muted">opening case.</em>
-                </h2>
-                <p className="mt-4 max-w-[42ch] text-[15px] leading-relaxed text-ap-ink-soft">
-                  State a clear, arguable claim on “{topic}”. Your panel will take it
-                  apart one specialist at a time.
-                </p>
-                <div className="mt-6 flex flex-wrap gap-2">
-                  {STARTERS.map((starter, i) => (
-                    <button
-                      key={starter}
-                      type="button"
-                      className="inline-flex w-full items-center gap-2 clay-sm px-3.5 py-2.5 text-left text-sm leading-snug text-ap-ink-soft transition-colors hover:bg-ap-ink/5 hover:text-ap-ink sm:w-auto"
-                      onClick={() => applyStarter(starter)}
-                    >
-                      <span className="tabular-nums text-ap-muted">0{i + 1}</span>
-                      <span>{starter}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <AnimatePresence initial={false}>
-              {messages.map((msg, index) => (
-                <MessageRow key={index} msg={msg} reduceMotion={reduceMotion} />
-              ))}
-            </AnimatePresence>
-          )}
-
-          {isLoading && messages[messages.length - 1]?.content === '' && (
-            <Motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mb-6 flex items-center gap-3"
-            >
-              <div
-                className="venom-eye h-8 w-8 shrink-0 rounded-[10px]"
-                aria-hidden="true"
-              />
-              <div className="clay-panel-sm flex items-center gap-2.5 px-4 py-3.5">
-                <span className="flex gap-1" aria-hidden="true">
-                  {[0, 0.18, 0.36].map((d, i) => (
-                    <Motion.span
-                      key={i}
-                      className="h-1.5 w-1.5 rounded-full bg-ap-accent"
-                      animate={
-                        reduceMotion
-                          ? undefined
-                          : { scale: [1, 1.5, 1], opacity: [0.4, 1, 0.4] }
-                      }
-                      transition={
-                        reduceMotion
-                          ? undefined
-                          : { repeat: Infinity, duration: 0.9, delay: d }
-                      }
-                    />
-                  ))}
-                </span>
-                <span className="text-sm capitalize text-ap-panel-muted">
-                  {statusMessage || 'Assembling the panel'}
-                </span>
-              </div>
-            </Motion.div>
-          )}
-
+        <div className="absolute left-7 top-6 z-10">
+          <Logo />
         </div>
-      </main>
-
-      <div className="shrink-0 bg-ap-bg px-5 pb-[18px] pt-3 sm:px-8">
-        <div className="mx-auto max-w-[860px]">
-          {notice && (
-            <div
-              role="alert"
-              className="mb-2.5 rounded-ap-sm border border-ap-danger/30 bg-ap-danger/10 px-3.5 py-2.5 text-sm text-ap-danger"
-            >
-              {notice}
-            </div>
+        <div className="relative min-h-0 flex-1">
+          <SceneCanvas load={loadStack} sceneProps={sceneProps} className="fade-bottom h-full w-full" />
+        </div>
+        <div className="grid gap-6 px-7 pb-7">
+          {average === null ? (
+            <p className="text-baize-soft">
+              Each turn adds a block here. The stronger your argument, the wider the block.
+            </p>
+          ) : (
+            <p>
+              <span className="font-display text-4xl font-extrabold tabular-nums">
+                {average.toFixed(1)}
+              </span>{' '}
+              average over {scored.length} {scored.length === 1 ? 'turn' : 'turns'}
+              <span className="mt-1 block text-baize-soft">
+                Wider is stronger, red is below 5. Click a block to find its turn.
+              </span>
+            </p>
           )}
-          <div className="flex items-end gap-2.5 clay p-2.5 transition-colors focus-within:border-ap-line-strong">
-            <textarea
-              ref={inputRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Type your argument…"
-              disabled={isLoading}
-              rows={1}
-              className="max-h-[180px] min-h-[44px] flex-1 resize-none border-0 bg-transparent px-2.5 py-[11px] text-[15px] leading-relaxed text-ap-ink outline-none placeholder:text-ap-muted disabled:opacity-50"
-            />
-            <VenomButton
-              type="button"
-              onClick={handleSendMessage}
-              disabled={isLoading || !input.trim()}
-              className="h-11 shrink-0 px-[18px]"
-            >
-              {isLoading ? (
-                <svg
-                  className="animate-spin"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <circle
-                    opacity="0.25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                    fill="none"
-                  />
-                  <path
-                    opacity="0.75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                  />
-                </svg>
-              ) : (
-                <>
-                  Send
-                  <ArrowUp size={16} />
-                </>
-              )}
-            </VenomButton>
+          <PanelStatus spoke={spoke} isLoading={isLoading} hasTurns={finished.length > 0} />
+        </div>
+      </aside>
+
+      <div className="flex h-svh min-w-0 flex-col bg-chalk">
+        <header className="flex shrink-0 items-center gap-4 border-b border-chalk-line px-5 py-3 sm:px-8 lg:py-5">
+          <span className="lg:hidden">
+            <Logo markOnly />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="line-clamp-2 text-lg sm:text-2xl" title={topic}>
+              {topic}
+            </h1>
+            <p className="text-base text-ink-soft">
+              Turn {turnNumber}, {difficulty} difficulty
+            </p>
           </div>
-          <p className="mt-2 text-center text-[11px] text-ap-muted">
-            Enter to send · Shift + Enter for a new line
-          </p>
+          <button
+            type="button"
+            className="link hidden shrink-0 sm:block"
+            onClick={() => setIsHistoryOpen(true)}
+          >
+            Past debates
+          </button>
+          <button
+            type="button"
+            className="link shrink-0 text-brick-deep"
+            onClick={() => setConfirmEnd(true)}
+          >
+            End debate
+          </button>
+        </header>
+
+        <p className="sr-only" role="status">
+          {isLoading ? 'The panel is testing your argument' : ''}
+        </p>
+
+        <main
+          ref={scrollRef}
+          onScroll={handleScroll}
+          className="min-h-0 flex-1 overflow-y-auto"
+        >
+          <div className="mx-auto flex min-h-full w-full max-w-[52rem] flex-col px-5 py-8 sm:px-8">
+            {loadingHistory ? (
+              <p className="m-auto text-ink-soft" role="status">
+                Loading your debate…
+              </p>
+            ) : messages.length === 0 ? (
+              <div className="my-auto">
+                <h2 className="max-w-[14ch] text-[clamp(2rem,1.3rem+2.6vw,3.2rem)]">
+                  Make your opening case
+                </h2>
+                <p className="mt-4 max-w-[50ch] text-lg text-ink-soft">
+                  Say whether you are for or against, and give your best reason. The panel
+                  takes it from there.
+                </p>
+                <ul className="mt-6 grid justify-items-start gap-1">
+                  {STARTERS.map((starter) => (
+                    <li key={starter}>
+                      <button
+                        type="button"
+                        className="link py-1.5 text-left"
+                        onClick={() => applyStarter(starter)}
+                      >
+                        {starter}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div className="grid gap-9">
+                {messages.map((msg, index) => (
+                  <div
+                    key={index}
+                    className="min-w-0 scroll-mt-6"
+                    data-turn={msg.role === 'user' ? index / 2 : undefined}
+                  >
+                    <Message msg={msg} />
+                  </div>
+                ))}
+                {isWaiting && (
+                  <div className="-mt-9 flex items-center gap-3 text-ink-soft">
+                    <span className="flex gap-1" aria-hidden="true">
+                      {AGENTS.map((agent, i) => (
+                        <span
+                          key={agent}
+                          className="is-working h-4 w-4 rounded-[3px]"
+                          style={{
+                            backgroundColor: SPECIALISTS[agent].color,
+                            animationDelay: `${i * 0.1}s`,
+                          }}
+                        />
+                      ))}
+                    </span>
+                    {reported.length > 0
+                      ? `${SPECIALISTS[reported[reported.length - 1]]?.name} has reported back`
+                      : 'The panel is testing your argument'}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </main>
+
+        <div className="shrink-0 px-5 pb-5 pt-2 sm:px-8">
+          <form
+            className="mx-auto max-w-[48rem]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendMessage();
+            }}
+          >
+            {notice && (
+              <p role="alert" className="mb-3 font-bold text-brick-deep">
+                {notice}
+              </p>
+            )}
+            <div className="flex items-end gap-3">
+              <label htmlFor="argument" className="sr-only">
+                Your argument
+              </label>
+              <textarea
+                ref={inputRef}
+                id="argument"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Write your argument"
+                disabled={isLoading}
+                rows={1}
+                className="field mb-[5px] max-h-[11rem] flex-1 resize-none disabled:opacity-60"
+              />
+              <button
+                type="submit"
+                className="btn min-h-[3.25rem]"
+                disabled={isLoading || !input.trim()}
+              >
+                Send
+              </button>
+            </div>
+            <p className="mt-1.5 text-base text-ink-soft max-sm:hidden">
+              Enter sends. Shift and Enter starts a new line.
+            </p>
+          </form>
         </div>
       </div>
 
       <PreviousDebatesSidebar
         isOpen={isHistoryOpen}
         onClose={() => setIsHistoryOpen(false)}
-        onSelectDebate={handleSelectDebate}
       />
 
-      <AnimatePresence>
+      <Dialog
+        isOpen={Boolean(feedback)}
+        onClose={closeFeedback}
+        labelledBy="feedback-title"
+        maxWidth="38rem"
+      >
         {feedback && (
-          <Motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-5"
-            onClick={closeFeedback}
-          >
-            <Motion.div
-              ref={feedbackDialogRef}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="feedback-title"
-              tabIndex={-1}
-              initial={{ scale: 0.97, y: 16 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.97, y: 12 }}
-              transition={{ duration: 0.22 }}
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[86vh] w-full max-w-[620px] overflow-y-auto clay p-6 outline-none sm:p-9"
-            >
-              <div className="clay-accent mb-5 inline-flex h-10 w-10 items-center justify-center text-ap-accent-ink">
-                <Zap size={18} />
-              </div>
-
-              <span className={KICKER}>Session review</span>
-              <h2
-                id="feedback-title"
-                className="mt-2.5 font-display text-3xl font-semibold leading-none tracking-[-0.035em] sm:text-4xl"
-              >
-                Debate complete
-              </h2>
-
-              {feedback.session_summary && (
-                <div className="mt-6 clay-panel-sm px-4 py-4 text-ap-panel-ink">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ap-panel-muted">
-                    Overall performance
-                  </p>
-                  <p className="mt-1.5 text-2xl font-bold capitalize tracking-[-0.03em] text-ap-accent">
-                    {feedback.session_summary.overall_performance || 'Completed'}
-                  </p>
-                </div>
-              )}
-
-              {feedback.what_went_well?.length > 0 && (
-                <div className="mt-5">
-                  <p className={KICKER}>What went well</p>
-                  <ul className="mt-2.5 flex flex-col gap-1.5">
-                    {feedback.what_went_well.map((s, i) => (
-                      <li
-                        key={i}
-                        className="flex items-start gap-2.5 clay-sm bg-ap-mint-soft px-3 py-2.5 text-sm leading-relaxed text-ap-ink-soft"
-                      >
-                        <span className="shrink-0 font-bold text-ap-mint">✓</span>
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {feedback.areas_for_improvement?.length > 0 && (
-                <div className="mt-5">
-                  <p className={KICKER}>Areas to improve</p>
-                  <ul className="mt-2.5 flex flex-col gap-1.5">
-                    {feedback.areas_for_improvement.map((a, i) => (
-                      <li
-                        key={i}
-                        className="flex items-start gap-2.5 clay-sm bg-ap-peach-soft px-3 py-2.5 text-sm leading-relaxed text-ap-ink-soft"
-                      >
-                        <span className="shrink-0 font-bold text-ap-peach">→</span>
-                        <span>
-                          <strong className="text-ap-ink">{a.area}: </strong>
-                          {a.suggestion || a.issue || a}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <VenomButton
-                type="button"
-                onClick={closeFeedback}
-                className="mt-6 h-[50px] w-full text-ap-body"
-              >
-                Return home
-                <ArrowUp size={16} className="rotate-45" />
-              </VenomButton>
-            </Motion.div>
-          </Motion.div>
+          <>
+            <h2 id="feedback-title" className="text-3xl sm:text-4xl">
+              {feedback.session_summary?.overall_performance
+                ? `A ${feedback.session_summary.overall_performance} debate`
+                : 'Debate finished'}
+            </h2>
+            {feedback.what_went_well?.length > 0 && (
+              <section className="mt-7">
+                <h3 className="text-xl">What held up</h3>
+                <ul className="mt-2 grid list-disc gap-1.5 pl-5">
+                  {feedback.what_went_well.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {feedback.areas_for_improvement?.length > 0 && (
+              <section className="mt-7">
+                <h3 className="text-xl">What to work on</h3>
+                <ul className="mt-2 grid gap-3">
+                  {feedback.areas_for_improvement.map((a, i) => (
+                    <li key={i}>
+                      {a.area && <strong>{a.area}. </strong>}
+                      {a.suggestion || a.issue || String(a)}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <button type="button" className="btn mt-8" onClick={closeFeedback}>
+              Go to the home page
+            </button>
+          </>
         )}
-      </AnimatePresence>
+      </Dialog>
 
-      <AnimatePresence>
-        {confirmEnd && (
-          <Motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[65] flex items-center justify-center bg-black/70 p-5"
+      <Dialog
+        isOpen={confirmEnd}
+        onClose={() => setConfirmEnd(false)}
+        labelledBy="confirm-end-title"
+        maxWidth="27rem"
+      >
+        <h2 id="confirm-end-title" className="text-2xl">
+          End this debate?
+        </h2>
+        <p className="mt-3 text-ink-soft">
+          It moves to your past debates with its final score.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button type="button" className="btn btn-brick" onClick={doEndDebate}>
+            End debate
+          </button>
+          <button
+            type="button"
+            className="btn btn-chalk"
             onClick={() => setConfirmEnd(false)}
           >
-            <Motion.div
-              ref={confirmDialogRef}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="confirm-end-title"
-              aria-describedby="confirm-end-desc"
-              tabIndex={-1}
-              initial={{ scale: 0.97, y: 12 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.97, y: 10 }}
-              transition={{ duration: 0.2 }}
-              onClick={(e) => e.stopPropagation()}
-              className="clay w-full max-w-[400px] p-6 outline-none sm:p-7"
-            >
-              <h2
-                id="confirm-end-title"
-                className="font-display text-2xl font-semibold tracking-[-0.03em]"
-              >
-                End this debate?
-              </h2>
-              <p
-                id="confirm-end-desc"
-                className="mt-2 text-sm leading-relaxed text-ap-ink-soft"
-              >
-                Your session will be ended and you&apos;ll return home.
-              </p>
-              <div className="mt-6 flex gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setConfirmEnd(false)}
-                  className="clay-btn clay-btn-ghost h-11 flex-1 text-sm font-medium text-ap-ink hover:bg-ap-ink/5"
-                >
-                  Keep debating
-                </button>
-                <button
-                  type="button"
-                  onClick={doEndDebate}
-                  className="clay-btn h-11 flex-1 border-transparent bg-ap-danger text-sm font-semibold text-ap-accent-ink hover:bg-ap-danger/85"
-                >
-                  End debate
-                </button>
-              </div>
-            </Motion.div>
-          </Motion.div>
-        )}
-      </AnimatePresence>
+            Keep debating
+          </button>
+        </div>
+      </Dialog>
     </div>
   );
 }
 
-export default Debate;
+// Keyed, so opening another debate starts from clean state.
+export default function Debate() {
+  const { sessionId } = useParams();
+  return <DebateSession key={sessionId} sessionId={sessionId} />;
+}

@@ -48,11 +48,11 @@ An AI-powered debate training app: a FastAPI + LangGraph backend that runs multi
 │   └── uv.lock
 │
 ├── frontend/                         # React + Vite frontend
-│   ├── index.html                    # <title>DebateAI — Sharpen Your Arguments</title>
+│   ├── index.html                    # <title>DebateAI: will your argument hold up?</title>
 │   ├── vite.config.js
 │   ├── eslint.config.js
 │   ├── package.json
-│   ├── public/vite.svg
+│   ├── public/favicon.svg
 │   └── src/
 │       ├── App.jsx                   # Routes: /, /debate/:sessionId, /profile
 │       ├── main.jsx, index.css
@@ -61,10 +61,20 @@ An AI-powered debate training app: a FastAPI + LangGraph backend that runs multi
 │       │   ├── Debate.jsx
 │       │   └── Profile.jsx
 │       ├── components/
-│       │   ├── AgentInsightsPanel.jsx
+│       │   ├── TurnInsights.jsx     # what each specialist found on a turn
+│       │   ├── DebateList.jsx, Dialog.jsx, Logo.jsx, ScoreBars.jsx
+│       │   ├── MarkdownMessage.jsx
 │       │   ├── PreviousDebatesSidebar.jsx
 │       │   └── NameSetupModal.jsx
+│       ├── specialists.js            # names and colours of the four agents
+│       ├── three/                    # 3D scenes, loaded on demand
+│       │   ├── stage.js              # renderer, lights, painted blocks
+│       │   ├── TowerScene.js         # landing: physics tower
+│       │   ├── TurnStack.js          # debate: one block per turn, sized by score
+│       │   ├── Skyline.js            # profile: one tower per finished debate
+│       │   └── SceneCanvas.jsx       # React wrapper
 │       └── services/
+│           ├── insights.js
 │           ├── api.js
 │           └── debateService.js
 │
@@ -91,6 +101,7 @@ An AI-powered debate training app: a FastAPI + LangGraph backend that runs multi
 | Framework | React 19 + Vite 7 |
 | Routing | React Router v7 |
 | Styling | Tailwind CSS v4 |
+| 3D | three.js, with cannon-es physics on the landing page |
 | Animations | Framer Motion |
 | HTTP Client | Axios |
 | Icons | Lucide React |
