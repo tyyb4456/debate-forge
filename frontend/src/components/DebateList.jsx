@@ -19,10 +19,11 @@ export default function DebateList({ debates, onOpen }) {
   return (
     <ul className="divide-y divide-chalk-line">
       {debates.map((d) => {
-        const turns = d.total_turns ?? 0;
+        // Only finished debates have a saved turn count.
+        const turns = d.total_turns;
         const details = [
           formatDate(d.started_at),
-          `${turns} ${turns === 1 ? 'turn' : 'turns'}`,
+          turns != null && `${turns} ${turns === 1 ? 'turn' : 'turns'}`,
           `${d.difficulty || 'standard'} difficulty`,
         ].filter(Boolean);
         return (

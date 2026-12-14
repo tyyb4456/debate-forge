@@ -62,12 +62,17 @@ export function useDialogA11y({ isOpen, onClose, containerRef, initialFocusRef }
 
     document.addEventListener('keydown', handleKeyDown, true);
     const prevOverflow = document.body.style.overflow;
+    const prevPadding = document.body.style.paddingRight;
+    // Fill the scrollbar's space, so the page does not jump sideways.
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
     document.body.style.overflow = 'hidden';
+    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
 
     return () => {
       cancelAnimationFrame(raf);
       document.removeEventListener('keydown', handleKeyDown, true);
       document.body.style.overflow = prevOverflow;
+      document.body.style.paddingRight = prevPadding;
       if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
         previouslyFocused.focus();
       }

@@ -9,7 +9,9 @@ const GAP = 1.5;
 export default class Skyline extends Stage {
   static async create(container, props) {
     await loadLabelFont();
-    return new Skyline(container, props);
+    const skyline = new Skyline(container, props);
+    await skyline.start();
+    return skyline;
   }
 
   constructor(container, props) {
@@ -29,10 +31,10 @@ export default class Skyline extends Stage {
       this.row.add(block);
       return { block, h, left: this.reduced ? 0 : 0.6, delay: i * 0.05 };
     });
-    if (!this.reduced) this.towers.forEach(({ block }) => block.scale.setY(0.001));
+    // Hidden until its turn to rise, so nothing floats before the animation.
+    if (!this.reduced) this.towers.forEach(({ block }) => (block.visible = false));
     this.active = -1;
     this.bindPointer();
-    this.start();
   }
 
   update(props) {
@@ -85,6 +87,7 @@ export default class Skyline extends Stage {
         if (t.delay > 0) {
           t.delay -= dt;
         } else {
+          t.block.visible = true;
           t.left = Math.max(0, t.left - dt);
           const s = 1 - Math.pow(t.left / 0.6, 3);
           t.block.scale.y = Math.max(s, 0.001);

@@ -16,6 +16,8 @@ export const SPECIALISTS = {
   devils_advocate: {
     name: "Devil's Advocate",
     color: 'var(--color-brick)',
+    // Dark enough to carry white text.
+    bubble: 'var(--color-brick-deep)',
   },
 };
 

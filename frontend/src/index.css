@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/anybody/standard.css";
+@import "@fontsource-variable/anybody/wght.css";
 @import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 
 /*
@@ -54,6 +54,16 @@
     text-wrap: balance;
   }
 
+  /* The focus ring follows the surface: butter on green, ink on light. */
+  :root,
+  :where(.bg-baize, .bg-baize-deep) {
+    --focus: var(--color-butter);
+  }
+
+  :where(.bg-chalk, .bg-butter, .dialog) {
+    --focus: var(--color-ink);
+  }
+
   button,
   summary {
     cursor: pointer;
@@ -69,7 +79,7 @@
   }
 
   :where(a, button, input, textarea, summary, [tabindex]):focus-visible {
-    outline: 3px solid currentColor;
+    outline: 3px solid var(--focus);
     outline-offset: 3px;
   }
 }
@@ -102,6 +112,13 @@
     transition:
       transform 90ms ease-out,
       box-shadow 90ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 3px 0 var(--edge);
+    }
   }
 
   .btn:active:not(:disabled) {

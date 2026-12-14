@@ -1,7 +1,7 @@
 // debate-ui/src/pages/Debate.jsx
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { debateService, DebateStream } from '../services/debateService';
 import { API_ROOT } from '../services/config';
 import { scoreOf } from '../services/insights';
@@ -12,6 +12,8 @@ import Logo from '../components/Logo';
 import MarkdownMessage from '../components/MarkdownMessage';
 import TurnInsights from '../components/TurnInsights';
 import PreviousDebatesSidebar from '../components/PreviousDebatesSidebar';
+import DebateResult from '../components/DebateResult';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const loadStack = () => import('../three/TurnStack');
 
@@ -91,7 +93,10 @@ function DebateSession({ sessionId }) {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
-  const [feedback, setFeedback] = useState(null);
+  const [growth, setGrowth] = useState(null);
+  const [showResult, setShowResult] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [currentStream, setCurrentStream] = useState(null);
   const [reported, setReported] = useState([]);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
@@ -108,10 +113,7 @@ function DebateSession({ sessionId }) {
   const difficulty =
     location.state?.difficulty || sessionMeta.difficulty || 'standard';
 
-  const closeFeedback = () => {
-    setFeedback(null);
-    navigate('/');
-  };
+  usePageTitle(missing ? 'Debate not found' : topic);
 
   const replies = useMemo(
     () => messages.filter((m) => m.role === 'assistant'),
@@ -175,6 +177,12 @@ function DebateSession({ sessionId }) {
         const res = await fetch(`${API_ROOT}/user/debate/${sessionId}/turns`);
         if (!res.ok) throw new Error(`${res.status}`);
         const data = await res.json();
+        // The server answers unknown sessions with an empty shell.
+        if (!data.status) {
+          setMissing(true);
+          return;
+        }
+        setEnded(data.status !== 'active');
         if (data.topic) {
           setSessionMeta({
             topic: data.topic,
@@ -208,7 +216,7 @@ function DebateSession({ sessionId }) {
   }, [sessionId]);
 
   const handleSendMessage = async () => {
-    if (!input.trim() || isLoading) return;
+    if (!input.trim() || isLoading || loadingHistory || ended) return;
     setNotice('');
     setMessages((p) => [...p, { role: 'user', content: input }]);
     const userInput = input;
@@ -276,7 +284,11 @@ function DebateSession({ sessionId }) {
             return n;
           });
           restoreFormatting(idx);
-          if (data.debate_ended && data.growth_feedback) setFeedback(data.growth_feedback);
+          if (data.debate_ended) {
+            // The stream reports the end but does not save it.
+            debateService.endDebate(sessionId).catch(console.error);
+            showEnding(data.growth_feedback);
+          }
         },
         onError: (err) => {
           console.error(err);
@@ -318,28 +330,38 @@ function DebateSession({ sessionId }) {
         n[idx] = { role: 'assistant', content: res.ai_response, insights: null };
         return n;
       });
-      if (res.debate_ended && res.growth_feedback) setFeedback(res.growth_feedback);
+      if (res.debate_ended) showEnding(res.growth_feedback);
     } catch {
       // Take the unanswered turn back out, and return the text to the box.
       setMessages((p) => p.slice(0, idx - 1));
-      setInput(userInput);
+      setInput((draft) => (draft.trim() ? `${userInput}\n\n${draft}` : userInput));
       setNotice('Your argument was not sent. Check that the server is running, then try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
+  const showEnding = (feedback) => {
+    setGrowth(feedback ?? null);
+    setEnded(true);
+    setShowResult(true);
+  };
+
   const doEndDebate = async () => {
     setConfirmEnd(false);
+    setNotice('');
     try {
       await debateService.endDebate(sessionId);
-      navigate('/');
+      if (messages.length === 0) navigate('/');
+      else showEnding();
     } catch {
       setNotice('The debate is still open because the server did not respond. Try again.');
     }
   };
 
   const handleKeyDown = (e) => {
+    // On-screen keyboards have no Shift+Enter, so there Enter makes a new line.
+    if (window.matchMedia('(pointer: coarse)').matches) return;
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSendMessage();
@@ -358,7 +380,26 @@ function DebateSession({ sessionId }) {
   };
 
   const isWaiting = isLoading && messages[messages.length - 1]?.content === '';
-  const turnNumber = Math.max(1, Math.ceil(messages.length / 2) + (isLoading ? 0 : 1));
+  const turnCount = Math.ceil(messages.length / 2);
+  const turnNumber = Math.max(1, turnCount + (isLoading ? 0 : 1));
+
+  if (missing)
+    return (
+      <main className="shell grid min-h-svh content-center justify-items-start text-chalk">
+        <h1 className="text-4xl sm:text-5xl">This debate doesn&apos;t exist</h1>
+        <p className="mt-4 text-baize-soft">
+          The link may have a typo. Your own debates are listed on your profile.
+        </p>
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Link to="/" className="btn">
+            Start a debate
+          </Link>
+          <Link to="/profile" className="link">
+            Go to your profile
+          </Link>
+        </div>
+      </main>
+    );
 
   return (
     <div className="grid h-svh lg:grid-cols-[minmax(20rem,27rem)_1fr]">
@@ -402,23 +443,32 @@ function DebateSession({ sessionId }) {
               {topic}
             </h1>
             <p className="text-base text-ink-soft">
-              Turn {turnNumber}, {difficulty} difficulty
+              {ended
+                ? `Finished after ${turnCount} ${turnCount === 1 ? 'turn' : 'turns'}`
+                : `Turn ${turnNumber}`}
+              , {difficulty} difficulty
+              {average !== null && (
+                <span className="lg:hidden">, averaging {average.toFixed(1)}</span>
+              )}
             </p>
           </div>
           <button
             type="button"
-            className="link hidden shrink-0 sm:block"
+            className={`link shrink-0 ${ended ? '' : 'max-sm:hidden'}`}
             onClick={() => setIsHistoryOpen(true)}
           >
             Past debates
           </button>
-          <button
-            type="button"
-            className="link shrink-0 text-brick-deep"
-            onClick={() => setConfirmEnd(true)}
-          >
-            End debate
-          </button>
+          {!ended && (
+            <button
+              type="button"
+              className="link shrink-0 text-brick-deep disabled:opacity-50"
+              disabled={isLoading || loadingHistory}
+              onClick={() => setConfirmEnd(true)}
+            >
+              End debate
+            </button>
+          )}
         </header>
 
         <p className="sr-only" role="status">
@@ -435,6 +485,8 @@ function DebateSession({ sessionId }) {
               <p className="m-auto text-ink-soft" role="status">
                 Loading your debate…
               </p>
+            ) : messages.length === 0 && ended ? (
+              <p className="m-auto text-ink-soft">This debate ended before anyone spoke.</p>
             ) : messages.length === 0 ? (
               <div className="my-auto">
                 <h2 className="max-w-[14ch] text-[clamp(2rem,1.3rem+2.6vw,3.2rem)]">
@@ -493,47 +545,61 @@ function DebateSession({ sessionId }) {
           </div>
         </main>
 
-        <div className="shrink-0 px-5 pb-5 pt-2 sm:px-8">
-          <form
-            className="mx-auto max-w-[48rem]"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSendMessage();
-            }}
-          >
-            {notice && (
-              <p role="alert" className="mb-3 font-bold text-brick-deep">
-                {notice}
-              </p>
-            )}
-            <div className="flex items-end gap-3">
-              <label htmlFor="argument" className="sr-only">
-                Your argument
-              </label>
-              <textarea
-                ref={inputRef}
-                id="argument"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Write your argument"
-                disabled={isLoading}
-                rows={1}
-                className="field mb-[5px] max-h-[11rem] flex-1 resize-none disabled:opacity-60"
-              />
-              <button
-                type="submit"
-                className="btn min-h-[3.25rem]"
-                disabled={isLoading || !input.trim()}
-              >
-                Send
-              </button>
+        {ended ? (
+          <div className="shrink-0 border-t border-chalk-line px-5 py-4 sm:px-8">
+            <div className="mx-auto flex max-w-[48rem] flex-wrap items-center gap-x-6 gap-y-3">
+              <Link to="/" className="btn">
+                Start another debate
+              </Link>
+              {messages.length > 0 && (
+                <button type="button" className="link" onClick={() => setShowResult(true)}>
+                  See the result
+                </button>
+              )}
             </div>
-            <p className="mt-1.5 text-base text-ink-soft max-sm:hidden">
-              Enter sends. Shift and Enter starts a new line.
-            </p>
-          </form>
-        </div>
+          </div>
+        ) : (
+          <div className="shrink-0 px-5 pb-5 pt-2 sm:px-8">
+            <form
+              className="mx-auto max-w-[48rem]"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSendMessage();
+              }}
+            >
+              {notice && (
+                <p role="alert" className="mb-3 font-bold text-brick-deep">
+                  {notice}
+                </p>
+              )}
+              <div className="flex items-end gap-3">
+                <label htmlFor="argument" className="sr-only">
+                  Your argument
+                </label>
+                <textarea
+                  ref={inputRef}
+                  id="argument"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Write your argument"
+                  rows={1}
+                  className="field mb-[5px] max-h-[11rem] flex-1 resize-none"
+                />
+                <button
+                  type="submit"
+                  className="btn min-h-[3.25rem]"
+                  disabled={isLoading || !input.trim()}
+                >
+                  Send
+                </button>
+              </div>
+              <p className="mt-1.5 text-base text-ink-soft max-sm:hidden">
+                Enter sends. Shift and Enter starts a new line.
+              </p>
+            </form>
+          </div>
+        )}
       </div>
 
       <PreviousDebatesSidebar
@@ -541,48 +607,12 @@ function DebateSession({ sessionId }) {
         onClose={() => setIsHistoryOpen(false)}
       />
 
-      <Dialog
-        isOpen={Boolean(feedback)}
-        onClose={closeFeedback}
-        labelledBy="feedback-title"
-        maxWidth="38rem"
-      >
-        {feedback && (
-          <>
-            <h2 id="feedback-title" className="text-3xl sm:text-4xl">
-              {feedback.session_summary?.overall_performance
-                ? `A ${feedback.session_summary.overall_performance} debate`
-                : 'Debate finished'}
-            </h2>
-            {feedback.what_went_well?.length > 0 && (
-              <section className="mt-7">
-                <h3 className="text-xl">What held up</h3>
-                <ul className="mt-2 grid list-disc gap-1.5 pl-5">
-                  {feedback.what_went_well.map((s, i) => (
-                    <li key={i}>{s}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {feedback.areas_for_improvement?.length > 0 && (
-              <section className="mt-7">
-                <h3 className="text-xl">What to work on</h3>
-                <ul className="mt-2 grid gap-3">
-                  {feedback.areas_for_improvement.map((a, i) => (
-                    <li key={i}>
-                      {a.area && <strong>{a.area}. </strong>}
-                      {a.suggestion || a.issue || String(a)}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            <button type="button" className="btn mt-8" onClick={closeFeedback}>
-              Go to the home page
-            </button>
-          </>
-        )}
-      </Dialog>
+      <DebateResult
+        isOpen={showResult}
+        onClose={() => setShowResult(false)}
+        replies={replies}
+        growth={growth}
+      />
 
       <Dialog
         isOpen={confirmEnd}
@@ -594,7 +624,9 @@ function DebateSession({ sessionId }) {
           End this debate?
         </h2>
         <p className="mt-3 text-ink-soft">
-          It moves to your past debates with its final score.
+          {messages.length === 0
+            ? 'You have not made an argument yet, so there will be nothing to score.'
+            : 'You will see how your argument scored. You can read the debate again, but not add to it.'}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <button type="button" className="btn btn-brick" onClick={doEndDebate}>

@@ -6,6 +6,7 @@ import { API_ROOT, DUMMY_USER_ID } from '../services/config';
 import SceneCanvas from '../three/SceneCanvas';
 import Logo from '../components/Logo';
 import DebateList from '../components/DebateList';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const loadSkyline = () => import('../three/Skyline');
 
@@ -185,6 +186,7 @@ function StrengthSkyline({ debates }) {
 }
 
 export default function Profile() {
+  usePageTitle('Your profile');
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState(false);
 
@@ -246,7 +248,7 @@ export default function Profile() {
     ['Debates finished', stats.completed_debates ?? 0],
     [
       'Average strength',
-      stats.avg_argument_strength > 0 ? `${stats.avg_argument_strength.toFixed(1)} out of 10` : 'Not scored yet',
+      skyline.length > 0 ? `${stats.avg_argument_strength.toFixed(1)} out of 10` : 'Not scored yet',
     ],
     [
       'Fallacies caught',

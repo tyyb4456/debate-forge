@@ -14,6 +14,9 @@ export const PAINT = {
   ink: '#0b2620',
 };
 
+/** Where the light stands, relative to what it is pointed at. */
+export const SUN = new THREE.Vector3(-9, 12, 7);
+
 const LABEL_FONT = '"Anybody Variable", system-ui, sans-serif';
 
 export const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
@@ -147,7 +150,8 @@ export class Block extends THREE.Group {
 }
 
 /**
- * Base scene. Subclasses implement `tick(dt)` (return true if something moved)
+ * Base scene. Subclasses implement `tick(dt)` (return true if something moved,
+ * or 'camera' if only the view did)
  * and `frame(width, height)` to place the camera.
  */
 export class Stage {
@@ -161,6 +165,7 @@ export class Stage {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
     renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer = renderer;
     const el = renderer.domElement;
@@ -174,8 +179,9 @@ export class Stage {
     this.scene.environmentIntensity = 0.55;
     pmrem.dispose();
 
-    const sun = new THREE.DirectionalLight('#fff4dc', 2.5);
-    sun.position.set(-6, 13, 9);
+    // Low and from the side, so shadows fall on open floor and ground the blocks.
+    const sun = new THREE.DirectionalLight('#fff4dc', 2.9);
+    sun.position.copy(SUN);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.left = sun.shadow.camera.bottom = -11;
@@ -199,6 +205,8 @@ export class Stage {
     this.dirty = true;
     this.visible = true;
     this.running = false;
+    this.quality = 2;
+    this.slow = 0;
 
     this.abort = new AbortController();
     const { signal } = this.abort;
@@ -210,9 +218,16 @@ export class Stage {
     });
     this.viewObserver.observe(container);
     document.addEventListener('visibilitychange', () => this.syncLoop(), { signal });
+    el.addEventListener('webglcontextrestored', () => (this.dirty = true), { signal });
   }
 
-  start() {
+  /**
+   * Compile shaders in the background, then start. Without this the first
+   * frame blocks the whole page while the GPU driver compiles.
+   */
+  async start() {
+    await this.renderer.compileAsync(this.scene, this.camera);
+    if (this.abort.signal.aborted) return;
     this.started = true;
     this.resize();
     this.syncLoop();
@@ -227,13 +242,37 @@ export class Stage {
   }
 
   loop(now) {
-    const dt = Math.min((now - this.last) / 1000, 0.05);
+    const elapsed = (now - this.last) / 1000;
     this.last = now;
-    const moved = this.tick(dt);
+    // Slow frames still cover real time, so a weak GPU gets fewer frames of
+    // the same animation rather than a slow-motion one.
+    const moved = this.tick(Math.min(elapsed, 0.2));
+    this.watchSpeed(moved, elapsed);
     if (moved || this.dirty) {
+      // Shadows only change when a block does, not when the view drifts.
+      if (this.dirty || moved !== 'camera') this.renderer.shadowMap.needsUpdate = true;
       this.dirty = false;
       this.renderer.render(this.scene, this.camera);
     }
+  }
+
+  /** Trade sharpness for speed when the device cannot keep up. */
+  watchSpeed(moved, elapsed) {
+    if (!moved || this.quality === 0) {
+      this.slow = 0;
+      return;
+    }
+    this.slow = elapsed > 0.034 ? this.slow + 1 : Math.max(0, this.slow - 1);
+    if (this.slow < 12) return;
+    this.slow = 0;
+    this.quality -= 1;
+    const ratio = this.quality === 1 ? 1 : 0.75;
+    this.renderer.setPixelRatio(Math.min(this.renderer.getPixelRatio(), ratio));
+    const { shadow } = this.sun;
+    shadow.mapSize.setScalar(this.quality === 1 ? 1024 : 512);
+    shadow.map?.dispose();
+    shadow.map = null;
+    this.resize();
   }
 
   resize() {

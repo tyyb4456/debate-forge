@@ -51,6 +51,9 @@ const TESTS = [
   },
 ];
 
+// Set once someone closes the name prompt, so it does not ask on every visit.
+const NAME_ASKED = 'debateai.nameAsked';
+
 const SAMPLE_SCORES = {
   logic_score: 7.2,
   evidence_score: 4.1,
@@ -73,6 +76,7 @@ function Landing() {
   const storyRef = useRef(null);
 
   useEffect(() => {
+    if (localStorage.getItem(NAME_ASKED)) return;
     const checkUser = async () => {
       try {
         const res = await fetch(`${API_ROOT}/user/${DUMMY_USER_ID}/profile`);
@@ -135,7 +139,7 @@ function Landing() {
   };
 
   return (
-    <div className="text-chalk">
+    <div className="relative text-chalk">
       <header className="absolute inset-x-0 top-0 z-10">
         <nav className="shell flex h-16 items-center justify-between gap-4 lg:h-20" aria-label="Main">
           <Logo />
@@ -253,29 +257,21 @@ function Landing() {
             </section>
 
             {TESTS.map(({ agent, title, text, sample }) => {
-              const { name, color } = SPECIALISTS[agent];
+              const { name, color, bubble } = SPECIALISTS[agent];
               return (
                 <section key={agent} className="story-panel story-test" data-stage={agent}>
                   <h2 className="text-[clamp(2rem,1.2rem+2.8vw,3.4rem)]">{title}</h2>
                   <p className="mt-5 text-lg lg:text-xl">
                     The{' '}
-                    <strong
-                      className="rounded-[4px] px-1.5 py-0.5"
-                      style={{
-                        backgroundColor: color,
-                        color:
-                          agent === 'devils_advocate' ? '#fff' : 'var(--color-ink)',
-                      }}
-                    >
-                      {name}
-                    </strong>{' '}
-                    {text}
+                    <strong>{name}</strong> {text}
                   </p>
                   <blockquote
-                    className="mt-6 border-l-[6px] pl-4 text-lg text-baize-soft"
-                    style={{ borderColor: color }}
+                    className={`mt-7 w-fit rounded-lg px-5 py-4 text-lg ${
+                      agent === 'devils_advocate' ? 'text-white' : 'text-ink'
+                    }`}
+                    style={{ backgroundColor: bubble ?? color }}
                   >
-                    “{sample}”
+                    {sample}
                   </blockquote>
                 </section>
               );
@@ -338,9 +334,14 @@ function Landing() {
       <footer className="relative z-[3] bg-baize-deep py-8">
         <div className="shell flex flex-wrap items-center justify-between gap-4">
           <Logo />
-          <p className="text-baize-soft">
-            Practice for anyone who has to make an argument count.
-          </p>
+          <div className="flex items-center gap-5 sm:gap-7">
+            <button type="button" className="link" onClick={() => setIsSidebarOpen(true)}>
+              Past debates
+            </button>
+            <Link to="/profile" className="link">
+              Profile
+            </Link>
+          </div>
         </div>
       </footer>
 
@@ -348,7 +349,10 @@ function Landing() {
       <NameSetupModal
         isOpen={showNameModal}
         onComplete={() => setShowNameModal(false)}
-        onClose={() => setShowNameModal(false)}
+        onClose={() => {
+          localStorage.setItem(NAME_ASKED, '1');
+          setShowNameModal(false);
+        }}
       />
     </div>
   );

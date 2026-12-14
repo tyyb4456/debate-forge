@@ -14,7 +14,6 @@
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "@tailwindcss/vite": "^4.1.18",
     "autoprefixer": "^10.4.23",
-    "axios": "^1.13.2",
     "cannon-es": "^0.20.0",
     "framer-motion": "^12.24.11",
     "lucide-react": "^0.562.0",

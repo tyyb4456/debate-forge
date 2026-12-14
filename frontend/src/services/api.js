@@ -1,11 +1,12 @@
-import axios from 'axios';
 import { API_ROOT } from './config';
 
-const api = axios.create({
-  baseURL: API_ROOT,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-export default api;
+/** POST JSON to the API. Throws when the server answers with an error. */
+export async function post(path, body) {
+  const res = await fetch(`${API_ROOT}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${path} answered ${res.status}`);
+  return res.json();
+}

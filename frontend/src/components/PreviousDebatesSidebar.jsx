@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion as Motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
+import * as Motion from 'framer-motion/m';
 import { X } from 'lucide-react';
 import { API_ROOT, DUMMY_USER_ID } from '../services/config';
 import { useDialogA11y } from '../hooks/useDialogA11y';

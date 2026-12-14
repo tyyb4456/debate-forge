@@ -1,7 +1,7 @@
 // Debate scene: one block per turn. Width is the turn's real argument score,
 // and a weak turn sits off-centre so the stack visibly leans on it.
 import * as THREE from 'three';
-import { Block, PAINT, Stage, clamp, easeOut, loadLabelFont } from './stage';
+import { Block, PAINT, SUN, Stage, clamp, easeOut, loadLabelFont } from './stage';
 
 const HEIGHT = 0.82;
 const PLINTH = 0.4;
@@ -15,7 +15,9 @@ const offsetFor = (score, i) =>
 export default class TurnStack extends Stage {
   static async create(container, props) {
     await loadLabelFont();
-    return new TurnStack(container, props);
+    const stack = new TurnStack(container, props);
+    await stack.start();
+    return stack;
   }
 
   constructor(container, props) {
@@ -46,7 +48,6 @@ export default class TurnStack extends Stage {
 
     this.bindPointer();
     this.update(props);
-    this.start();
   }
 
   update(props) {
@@ -57,6 +58,8 @@ export default class TurnStack extends Stage {
       this.turns.forEach((t) => this.removeTurn(t));
       this.turns = [];
     }
+    // The block that was hovering while the panel worked is the one that lands.
+    const hovering = this.waiting.visible ? this.waiting.position.y : null;
     const loadingHistory = scores.length - this.turns.length > 1;
     scores.forEach((score, i) => {
       const existing = this.turns[i];
@@ -74,9 +77,10 @@ export default class TurnStack extends Stage {
       this.pile.add(block);
       const turn = { block, score, y, left: 0 };
       if (!this.reduced) {
-        turn.left = 0.5;
+        turn.drop = hovering === null ? 6 : Math.max(hovering - y, 0.3);
+        turn.left = turn.duration = hovering === null ? 0.5 : 0.36;
         turn.delay = loadingHistory ? i * 0.06 : 0;
-        block.position.y = y + 6;
+        block.position.y = y + turn.drop;
       }
       this.turns[i] = turn;
     });
@@ -135,7 +139,8 @@ export default class TurnStack extends Stage {
     const distance = clamp(14.2 / Math.min(this.camera.aspect, 1), 14, 23);
     this.camera.position.set(0, this.focusY + 2.6, distance);
     this.camera.lookAt(0, this.focusY, 0);
-    this.sun.position.set(-6, this.focusY + 11, 9);
+    this.sun.position.copy(SUN);
+    this.sun.position.y += this.focusY;
     this.sun.target.position.set(0, this.focusY, 0);
   }
 
@@ -151,11 +156,13 @@ export default class TurnStack extends Stage {
         continue;
       }
       turn.left = Math.max(0, turn.left - dt);
-      const t = 1 - turn.left / 0.5;
+      const t = 1 - turn.left / turn.duration;
       // Fall, touch down at 75%, then a small squash that settles.
       const fall = Math.min(t / 0.75, 1);
-      turn.block.position.y = turn.y + 6 * (1 - fall * fall);
       const squash = t > 0.75 ? Math.sin(((t - 0.75) / 0.25) * Math.PI) * 0.07 : 0;
+      // Scaling works from the centre, so sink by half to stay on the stack.
+      turn.block.position.y =
+        turn.y + turn.drop * (1 - fall * fall) - (HEIGHT * squash) / 2;
       turn.block.scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5);
     }
 
@@ -172,7 +179,8 @@ export default class TurnStack extends Stage {
     }
 
     // Keep the newest turns in view as the stack outgrows the frame.
-    const wanted = Math.max(1.7, this.top - 1.9);
+    const tallest = this.top + (this.waiting.visible ? 1.2 : 0);
+    const wanted = Math.max(1.7, tallest - 1.9);
     const rise = wanted - this.focusY;
     if (Math.abs(rise) > 0.002) {
       this.focusY = this.reduced

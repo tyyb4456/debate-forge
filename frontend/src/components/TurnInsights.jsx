@@ -193,10 +193,7 @@ export default function TurnInsights({ insights }) {
       </div>
       <div id={id}>
         {openData && (
-          <div
-            className="mt-4 max-w-[68ch] border-l-[6px] py-1 pl-5"
-            style={{ borderColor: SPECIALISTS[open].color }}
-          >
+          <div className="mt-2 max-w-[72ch] rounded-lg bg-chalk-2 px-5 py-5">
             <Detail data={openData} />
           </div>
         )}

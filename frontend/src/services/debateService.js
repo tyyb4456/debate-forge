@@ -1,35 +1,22 @@
 // debate-ui/src/services/debateService.js - ENHANCED VERSION
 
-import api from './api';
+import { post } from './api';
 import { API_ROOT, DUMMY_USER_ID } from './config';
 
 export const debateService = {
   // Start a new debate
   async startDebate(topic, difficulty = 'standard') {
-    const response = await api.post('/debate/start', {
-      user_id: DUMMY_USER_ID,
-      topic,
-      difficulty,
-    });
-    return response.data;
+    return post('/debate/start', { user_id: DUMMY_USER_ID, topic, difficulty });
   },
 
   // Send a message (non-streaming, we'll add streaming later)
   async sendMessage(sessionId, userInput) {
-    const response = await api.post('/debate/message', {
-      session_id: sessionId,
-      user_input: userInput,
-    });
-    return response.data;
+    return post('/debate/message', { session_id: sessionId, user_input: userInput });
   },
 
   // End debate
   async endDebate(sessionId) {
-    const response = await api.post('/debate/end', {
-      session_id: sessionId,
-      explicit_end: true,
-    });
-    return response.data;
+    return post('/debate/end', { session_id: sessionId, explicit_end: true });
   },
 };
 

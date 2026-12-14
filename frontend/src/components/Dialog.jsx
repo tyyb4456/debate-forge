@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { motion as Motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
+import * as Motion from 'framer-motion/m';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 
 function DialogSurface({ onClose, labelledBy, maxWidth, initialFocusRef, children }) {

@@ -103,7 +103,7 @@ An AI-powered debate training app: a FastAPI + LangGraph backend that runs multi
 | Styling | Tailwind CSS v4 |
 | 3D | three.js, with cannon-es physics on the landing page |
 | Animations | Framer Motion |
-| HTTP Client | Axios |
+| HTTP Client | Fetch API |
 | Icons | Lucide React |
 
 ## 🚀 Quick Start
