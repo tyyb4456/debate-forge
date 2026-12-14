@@ -22,80 +22,124 @@ export const debateService = {
 
 // ============================================================================
 // ENHANCED SSE STREAMING WITH AGENT OUTPUTS
+// ----------------------------------------------------------------------------
+// Uses fetch + ReadableStream instead of EventSource so we can send request
+// headers (ngrok's free tier requires `ngrok-skip-browser-warning`), which
+// EventSource cannot set. Parses the same `event:` / `data:` SSE frames the
+// backend emits.
 // ============================================================================
 
 export class DebateStream {
   constructor(sessionId, message, callbacks) {
-    const {
-      onToken,        // (token: string) => void
-      onStatus,       // (status: {agent, message}) => void
-      onAgentOutput,  // (agent: string, output: object) => void
-      onComplete,     // (data: object) => void
-      onError,        // (error: Error) => void
-    } = callbacks;
-
-    this.eventSource = null;
+    this.controller = new AbortController();
     this.settled = false;
 
     const encodedMessage = encodeURIComponent(message);
     const url = `${API_ROOT}/debate/stream/${sessionId}?user_input=${encodedMessage}`;
-    const es = new EventSource(url);
-    this.eventSource = es;
+    this.consume(url, callbacks);
+  }
 
-    // Token: AI response text, streamed.
-    es.addEventListener('token', (e) => {
-      if (onToken) onToken(e.data);
-    });
-
-    // Status: which agent is currently working.
-    es.addEventListener('status', (e) => {
-      try {
-        const data = JSON.parse(e.data);
-        if (onStatus) onStatus(data);
-      } catch (error) {
-        console.error('Failed to parse status event:', error);
+  async consume(url, callbacks) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'ngrok-skip-browser-warning': 'true' },
+        signal: this.controller.signal,
+      });
+      if (!res.ok || !res.body) {
+        throw new Error(`Stream answered ${res.status}`);
       }
-    });
 
-    // Structured insights from each agent.
-    es.addEventListener('agent_output', (e) => {
-      try {
-        const data = JSON.parse(e.data);
-        if (onAgentOutput) onAgentOutput(data.agent, data.output);
-      } catch (error) {
-        console.error('Failed to parse agent_output event:', error);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        buffer = buffer.replace(/\r\n/g, '\n');
+
+        let boundary;
+        while ((boundary = buffer.indexOf('\n\n')) !== -1) {
+          const frame = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          this.handleFrame(frame, callbacks);
+        }
       }
-    });
 
-    // Turn finished. Settle once so a trailing connection error can't re-fire.
-    es.addEventListener('complete', (e) => {
+      if (buffer.trim()) this.handleFrame(buffer, callbacks);
+
+      // Server closed without a `complete` event.
+      if (!this.settled) {
+        this.settled = true;
+        callbacks.onError?.(new Error('SSE stream closed unexpectedly'));
+      }
+    } catch (err) {
       if (this.settled) return;
       this.settled = true;
-      try {
-        const data = JSON.parse(e.data);
-        if (onComplete) onComplete(data);
-      } catch (error) {
-        console.error('Failed to parse complete event:', error);
-        if (onError) onError(new Error('Malformed stream completion'));
-      }
-      this.close();
-    });
+      if (err.name === 'AbortError') return;
+      console.error('SSE connection failed', err);
+      callbacks.onError?.(new Error('SSE connection failed'));
+    }
+  }
 
-    // EventSource reserves the `error` event, so a server-sent `event: error`
-    // is unreliable. Handle the native failure path exactly once.
-    es.onerror = () => {
-      if (this.settled) return;
-      this.settled = true;
-      console.error('SSE connection failed');
-      if (onError) onError(new Error('SSE connection failed'));
-      this.close();
-    };
+  handleFrame(frame, callbacks) {
+    let event = 'message';
+    const dataLines = [];
+
+    for (const line of frame.split('\n')) {
+      if (!line || line.startsWith(':')) continue;
+      if (line.startsWith('event:')) event = line.slice(6).trim();
+      else if (line.startsWith('data:')) dataLines.push(line.slice(5).replace(/^ /, ''));
+    }
+
+    const data = dataLines.join('\n');
+
+    switch (event) {
+      case 'token':
+        callbacks.onToken?.(data);
+        break;
+      case 'status':
+        try {
+          callbacks.onStatus?.(JSON.parse(data));
+        } catch (error) {
+          console.error('Failed to parse status event:', error);
+        }
+        break;
+      case 'agent_output':
+        try {
+          const parsed = JSON.parse(data);
+          callbacks.onAgentOutput?.(parsed.agent, parsed.output);
+        } catch (error) {
+          console.error('Failed to parse agent_output event:', error);
+        }
+        break;
+      case 'complete':
+        if (this.settled) return;
+        this.settled = true;
+        try {
+          callbacks.onComplete?.(JSON.parse(data));
+        } catch (error) {
+          console.error('Failed to parse complete event:', error);
+          callbacks.onError?.(new Error('Malformed stream completion'));
+        }
+        this.close();
+        break;
+      case 'error':
+        if (this.settled) return;
+        this.settled = true;
+        callbacks.onError?.(new Error('The server reported a stream error'));
+        this.close();
+        break;
+      default:
+        break;
+    }
   }
 
   close() {
-    if (this.eventSource) {
-      this.eventSource.close();
-      this.eventSource = null;
+    if (this.controller) {
+      this.controller.abort();
+      this.controller = null;
     }
   }
 }

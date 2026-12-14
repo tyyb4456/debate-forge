@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { debateService, DebateStream } from '../services/debateService';
-import { API_ROOT } from '../services/config';
+import { request } from '../services/api';
 import { scoreOf } from '../services/insights';
 import { AGENTS, SPECIALISTS } from '../specialists';
 import SceneCanvas from '../three/SceneCanvas';
@@ -174,7 +174,7 @@ function DebateSession({ sessionId }) {
   useEffect(() => {
     const loadPreviousMessages = async () => {
       try {
-        const res = await fetch(`${API_ROOT}/user/debate/${sessionId}/turns`);
+        const res = await request(`/user/debate/${sessionId}/turns`);
         if (!res.ok) throw new Error(`${res.status}`);
         const data = await res.json();
         // The server answers unknown sessions with an empty shell.
@@ -307,7 +307,7 @@ function DebateSession({ sessionId }) {
   // turn still has them, so swap it in once the reply is complete.
   const restoreFormatting = async (idx) => {
     try {
-      const res = await fetch(`${API_ROOT}/user/debate/${sessionId}/turns`);
+      const res = await request(`/user/debate/${sessionId}/turns`);
       const saved = (await res.json()).turns?.[(idx - 1) / 2]?.ai_response;
       if (!saved) return;
       setMessages((p) =>

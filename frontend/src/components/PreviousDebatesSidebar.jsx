@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import * as Motion from 'framer-motion/m';
 import { X } from 'lucide-react';
-import { API_ROOT, DUMMY_USER_ID } from '../services/config';
+import { DUMMY_USER_ID } from '../services/config';
+import { request } from '../services/api';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import DebateList from './DebateList';
 
 const fetchDebates = async () => {
-  const res = await fetch(`${API_ROOT}/user/${DUMMY_USER_ID}/history?limit=20`);
+  const res = await request(`/user/${DUMMY_USER_ID}/history?limit=20`);
   if (!res.ok) throw new Error('Failed to fetch');
   return (await res.json()).debates || [];
 };

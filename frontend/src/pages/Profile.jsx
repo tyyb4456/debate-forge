@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { API_ROOT, DUMMY_USER_ID } from '../services/config';
+import { DUMMY_USER_ID } from '../services/config';
+import { request } from '../services/api';
 import SceneCanvas from '../three/SceneCanvas';
 import Logo from '../components/Logo';
 import DebateList from '../components/DebateList';
@@ -79,9 +80,8 @@ function NameEditor({ name, onSaved }) {
     setSaving(true);
     setFailed(false);
     try {
-      const res = await fetch(`${API_ROOT}/user/${DUMMY_USER_ID}/update`, {
+      const res = await request(`/user/${DUMMY_USER_ID}/update`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: trimmed }),
       });
       if (!res.ok) throw new Error(`${res.status}`);
@@ -193,7 +193,7 @@ export default function Profile() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(`${API_ROOT}/user/${DUMMY_USER_ID}/profile`);
+        const res = await request(`/user/${DUMMY_USER_ID}/profile`);
         if (!res.ok) throw new Error(`${res.status}`);
         setProfile(await res.json());
       } catch {

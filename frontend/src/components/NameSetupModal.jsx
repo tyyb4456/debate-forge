@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { API_ROOT, DUMMY_USER_ID } from '../services/config';
+import { DUMMY_USER_ID } from '../services/config';
+import { request } from '../services/api';
 import Dialog from './Dialog';
 
 export default function NameSetupModal({ isOpen, onComplete, onClose }) {
@@ -18,9 +19,8 @@ export default function NameSetupModal({ isOpen, onComplete, onClose }) {
     setSaving(true);
     setError('');
     try {
-      const res = await fetch(`${API_ROOT}/user/${DUMMY_USER_ID}/update`, {
+      const res = await request(`/user/${DUMMY_USER_ID}/update`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: trimmed }),
       });
       if (!res.ok) throw new Error('Failed to save');

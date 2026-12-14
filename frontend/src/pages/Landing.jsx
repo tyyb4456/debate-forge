@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { debateService } from '../services/debateService';
-import { API_ROOT, DUMMY_USER_ID } from '../services/config';
+import { DUMMY_USER_ID } from '../services/config';
+import { request } from '../services/api';
 import { SPECIALISTS } from '../specialists';
 import SceneCanvas from '../three/SceneCanvas';
 import Logo from '../components/Logo';
@@ -79,7 +80,7 @@ function Landing() {
     if (localStorage.getItem(NAME_ASKED)) return;
     const checkUser = async () => {
       try {
-        const res = await fetch(`${API_ROOT}/user/${DUMMY_USER_ID}/profile`);
+        const res = await request(`/user/${DUMMY_USER_ID}/profile`);
         const data = await res.json();
         if (!data.user.username) setShowNameModal(true);
       } catch {
