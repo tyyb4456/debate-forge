@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>DebateAI brag</title>
+<meta name="viewport" content="width=1920, height=1080" />
+<script src="assets/gsap.min.js"></script>
+<link rel="stylesheet" href="assets/app.css" />
+<style>
+@font-face { font-family:"Anybody Variable"; src:url("assets/fonts/anybody.woff2") format("woff2"); font-weight:100 900; }
+@font-face { font-family:"Atkinson Hyperlegible Next Variable"; src:url("assets/fonts/atkinson.woff2") format("woff2"); font-weight:200 800; }
+html, body { margin:0; width:1920px; height:1080px; overflow:hidden; background:#0e5a45; }
+#ground { position:absolute; inset:0; background:#0e5a45; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="22" data-width="1920" data-height="1080">
+<div id="ground"></div>
+<div id="smash" data-composition-id="smash" data-composition-src="compositions/smash.html" data-start="0" data-duration="6.2" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:1"></div>
+<div id="climb" data-composition-id="climb" data-composition-src="compositions/climb.html" data-start="14" data-duration="4.5" data-track-index="0" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:2"></div>
+<div id="app" data-composition-id="app" data-composition-src="compositions/app.html" data-start="6" data-duration="8.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:3"></div>
+<div id="outro" data-composition-id="outro" data-composition-src="compositions/outro.html" data-start="18" data-duration="4" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index:4"></div>
+<audio id="music" class="clip" data-start="0" data-duration="22" data-media-start="13.52" data-track-index="10" data-volume="0.4" data-fade-out="0.9" src="assets/music/bed.mp3"></audio>
+<audio id="sfx-0" class="clip" data-start="0.23" data-duration="0.261" data-track-index="11" data-volume="0.4" src="assets/sfx/impactWood_light_000.ogg"></audio>
+<audio id="sfx-1" class="clip" data-start="0.47" data-duration="0.261" data-track-index="12" data-volume="0.4" src="assets/sfx/impactWood_light_002.ogg"></audio>
+<audio id="sfx-2" class="clip" data-start="0.7" data-duration="0.261" data-track-index="11" data-volume="0.4" src="assets/sfx/impactWood_light_000.ogg"></audio>
+<audio id="sfx-3" class="clip" data-start="0.92" data-duration="0.328" data-track-index="12" data-volume="0.4" src="assets/sfx/impactWood_medium_001.ogg"></audio>
+<audio id="sfx-4" class="clip" data-start="2.53" data-duration="0.308" data-track-index="11" data-volume="0.9" src="assets/sfx/impactWood_heavy_000.ogg"></audio>
+<audio id="sfx-5" class="clip" data-start="2.53" data-duration="0.567" data-track-index="12" data-volume="0.85" src="assets/sfx/impactSoft_heavy_001.ogg"></audio>
+<audio id="sfx-6" class="clip" data-start="3.55" data-duration="0.328" data-track-index="11" data-volume="0.4" src="assets/sfx/impactWood_medium_003.ogg"></audio>
+<audio id="sfx-7" class="clip" data-start="6.0" data-duration="0.596" data-track-index="11" data-volume="0.3" src="assets/sfx/card-slide-1.ogg"></audio>
+<audio id="sfx-8" class="clip" data-start="6.4" data-duration="0.245" data-track-index="12" data-volume="0.28" src="assets/sfx/keypress-001.wav"></audio>
+<audio id="sfx-9" class="clip" data-start="6.505" data-duration="0.245" data-track-index="13" data-volume="0.28" src="assets/sfx/keypress-002.wav"></audio>
+<audio id="sfx-10" class="clip" data-start="6.61" data-duration="0.245" data-track-index="11" data-volume="0.28" src="assets/sfx/keypress-003.wav"></audio>
+<audio id="sfx-11" class="clip" data-start="6.715" data-duration="0.245" data-track-index="12" data-volume="0.28" src="assets/sfx/keypress-004.wav"></audio>
+<audio id="sfx-12" class="clip" data-start="6.82" data-duration="0.245" data-track-index="13" data-volume="0.28" src="assets/sfx/keypress-005.wav"></audio>
+<audio id="sfx-13" class="clip" data-start="6.925" data-duration="0.245" data-track-index="11" data-volume="0.28" src="assets/sfx/keypress-006.wav"></audio>
+<audio id="sfx-14" class="clip" data-start="7.03" data-duration="0.245" data-track-index="12" data-volume="0.28" src="assets/sfx/keypress-001.wav"></audio>
+<audio id="sfx-15" class="clip" data-start="7.135" data-duration="0.245" data-track-index="13" data-volume="0.28" src="assets/sfx/keypress-002.wav"></audio>
+<audio id="sfx-16" class="clip" data-start="7.24" data-duration="0.245" data-track-index="11" data-volume="0.28" src="assets/sfx/keypress-003.wav"></audio>
+<audio id="sfx-17" class="clip" data-start="7.5" data-duration="0.005" data-track-index="11" data-volume="0.6" src="assets/sfx/click_003.ogg"></audio>
+<audio id="sfx-18" class="clip" data-start="8.0" data-duration="0.105" data-track-index="11" data-volume="0.42" src="assets/sfx/drop_001.ogg"></audio>
+<audio id="sfx-19" class="clip" data-start="8.5" data-duration="0.186" data-track-index="11" data-volume="0.42" src="assets/sfx/drop_002.ogg"></audio>
+<audio id="sfx-20" class="clip" data-start="9.0" data-duration="0.105" data-track-index="11" data-volume="0.42" src="assets/sfx/drop_001.ogg"></audio>
+<audio id="sfx-21" class="clip" data-start="9.5" data-duration="0.186" data-track-index="11" data-volume="0.42" src="assets/sfx/drop_002.ogg"></audio>
+<audio id="sfx-22" class="clip" data-start="10.0" data-duration="0.328" data-track-index="11" data-volume="0.75" src="assets/sfx/impactWood_medium_000.ogg"></audio>
+<audio id="sfx-23" class="clip" data-start="10.6" data-duration="0.005" data-track-index="11" data-volume="0.6" src="assets/sfx/click_003.ogg"></audio>
+<audio id="sfx-24" class="clip" data-start="14.12" data-duration="0.596" data-track-index="11" data-volume="0.3" src="assets/sfx/card-slide-1.ogg"></audio>
+<audio id="sfx-25" class="clip" data-start="15.5" data-duration="0.328" data-track-index="11" data-volume="0.7" src="assets/sfx/impactWood_medium_001.ogg"></audio>
+<audio id="sfx-26" class="clip" data-start="16" data-duration="0.328" data-track-index="11" data-volume="0.7" src="assets/sfx/impactWood_medium_003.ogg"></audio>
+<audio id="sfx-27" class="clip" data-start="16.5" data-duration="0.328" data-track-index="11" data-volume="0.7" src="assets/sfx/impactWood_medium_000.ogg"></audio>
+<audio id="sfx-28" class="clip" data-start="18.68" data-duration="0.261" data-track-index="11" data-volume="0.4" src="assets/sfx/impactWood_light_000.ogg"></audio>
+<audio id="sfx-29" class="clip" data-start="18.78" data-duration="0.261" data-track-index="12" data-volume="0.4" src="assets/sfx/impactWood_light_002.ogg"></audio>
+<audio id="sfx-30" class="clip" data-start="18.88" data-duration="0.261" data-track-index="13" data-volume="0.4" src="assets/sfx/impactWood_light_000.ogg"></audio>
+<audio id="sfx-31" class="clip" data-start="19.5" data-duration="0.328" data-track-index="11" data-volume="0.65" src="assets/sfx/impactWood_medium_003.ogg"></audio>
+</div>
+<script>window.__timelines = window.__timelines || {}; window.__timelines["main"] = gsap.timeline({ paused: true });</script>
+</body>
+</html>

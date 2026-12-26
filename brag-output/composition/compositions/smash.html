@@ -1,0 +1,39 @@
+<template>
+<style>
+#root { position:absolute; inset:0; overflow:hidden; font-family:var(--font-sans); }
+
+#smash-vid { position:absolute; left:0; top:0; width:1920px; height:1080px; object-fit:cover; }
+#smash-light { background:radial-gradient(closest-side, rgb(255 244 220 / .32), rgb(255 244 220 / 0)); mix-blend-mode:soft-light; position:absolute; width:1500px; height:1500px; left:760px; top:-260px; opacity:.12; }
+.smash-copy { position:absolute; left:112px; top:0; bottom:0; width:900px; display:flex; flex-direction:column; justify-content:center; color:var(--color-chalk); }
+.smash-copy h1 { font-family:var(--font-display); font-weight:800; line-height:1.02; margin:0; text-wrap:initial; }
+#smash-a h1 { font-size:136px; }
+#smash-b h1 { font-size:128px; }
+#smash-b p { font-size:50px; margin:44px 0 0; color:var(--color-chalk); }
+.sa,.sb,.sp { display:inline-block; }
+
+</style>
+<div id="root" data-composition-id="smash" data-width="1920" data-height="1080">
+<video id="smash-vid" class="clip" data-start="0" data-duration="6.2" data-track-index="0" src="assets/video/hook.mp4" muted playsinline></video>
+<div id="smash-light" data-layout-allow-overflow></div>
+<div id="smash-a" class="smash-copy"><h1><span class="sa">You’re</span> <span class="sa">sure</span><br><span class="sa">you’re</span> <span class="sa">right.</span></h1></div>
+<div id="smash-b" class="smash-copy"><h1><span class="sb">Will</span> <span class="sb">your</span> <span class="sb">argument</span> <span class="sb">hold</span> <span class="sb">up?</span></h1><p><span class="sp">Four</span> <span class="sp">AI</span> <span class="sp">specialists</span> <span class="sp">test</span> <span class="sp">it.</span></p></div>
+</div>
+<script>
+{
+const tl = gsap.timeline({ paused: true });
+tl.fromTo(".sa", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: 0.09, ease: "power2.out" }, 0.1);
+// beat-locked: 2.53s, the ball's impact on the track's drop. The sentence is knocked over with the tower.
+gsap.utils.toArray(".sa").forEach((el, i) => {
+  const dir = [-1, 1, -1, 1][i], x = [-120, 90, -60, 130][i], r = [-32, 24, -18, 40][i];
+  tl.to(el, { x, rotation: r, duration: 0.75, ease: "power1.out" }, 2.53 + i * 0.02);
+  tl.to(el, { y: 1100, duration: 0.75, ease: "power2.in" }, 2.53 + i * 0.02);
+});
+tl.fromTo(".sb", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: 0.07, ease: "power2.out" }, 3.1);
+tl.fromTo(".sp", { opacity: 0 }, { opacity: 1, duration: 0.14, stagger: 0.06, ease: "none" }, 4.0);
+tl.to("#smash-b", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 5.82);
+// audio-reactive: the stage light follows the music's RMS, sampled every 0.1s
+[0.16, 0.44, 0.5, 0.36, 0.12, 0.4, 0.32, 0.44, 0.42, 0.14, 0.1, 0.42, 0.18, 0.04, 0.16, 0.48, 0.4, 0.32, 0.22, 0.46, 0.18, 0.28, 0.28, 0.2, 0, 1, 0.32, 0.54, 0.58, 0.32, 0.92, 0.58, 0.74, 0.36, 0.26, 0.94, 0.22, 0.4, 0.34, 0.56, 0.98, 0.36, 0.76, 0.44, 0.28, 0.72, 0.38, 0.56, 0.54, 0.42, 0.88, 0.54, 0.8, 0.32, 0.28, 0.94, 0.22, 0.24, 0.28, 0.54].forEach((v, i) => tl.to("#smash-light", { opacity: 0.12 + v * 0.5, duration: 0.1, ease: "none" }, 0 + i * 0.1));
+window.__timelines["smash"] = tl;
+}
+</script>
+</template>

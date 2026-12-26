@@ -1,0 +1,91 @@
+<template>
+<style>
+#root { position:absolute; inset:0; overflow:hidden; font-family:var(--font-sans); }
+
+#root { background:transparent; }
+#app-cam { position:absolute; left:0; top:0; width:1280px; height:720px; transform-origin:0 0; }
+#app { width:1280px; height:720px; position:absolute; inset:0; line-height:1.55; font-size:17px; color:var(--color-ink); }
+#app.h-svh, #app .h-svh { height:720px; }
+#app-stack { width:432px; height:402px; object-fit:cover; display:block; }
+#app h1,#app h2,#app h3,#app h4 { font-family:var(--font-display); font-weight:800; line-height:1.04; }
+.swap { display:grid; } .swap > * { grid-area:1/1; }
+#app-wait { position:absolute; left:0; top:0; white-space:nowrap; }
+#app-field { height:52px; line-height:1.55; white-space:nowrap; padding-top:8px; }
+#app-ph { position:absolute; color:#5f746a; }
+#app-cur { position:absolute; left:0; top:0; }
+#app-mark { background:linear-gradient(var(--color-butter),var(--color-butter)) no-repeat 0 0 / 0% 100%; padding:1px 4px; margin-left:-4px; border-radius:3px; }
+.bar { transform-origin:0 50%; }
+#app a { color:inherit; }
+
+</style>
+<div id="root" data-composition-id="app" data-width="1920" data-height="1080">
+<div id="app-cam"><div id="app" class="grid h-svh lg:grid-cols-[minmax(20rem,27rem)_1fr]"><aside id="app-aside" class="relative hidden min-h-0 flex-col bg-baize text-chalk lg:flex" aria-label="Your argument so far"><div class="absolute left-7 top-6 z-10"><a class="inline-flex items-center gap-2.5 font-display text-xl font-extrabold" aria-label="DebateAI home"  ><svg viewBox="0 0 32 32" class="h-8 w-8 shrink-0" aria-hidden="true"><rect x="6" y="3" width="20" height="8" rx="1.5" fill="#f6c63c"></rect><rect x="10" y="12" width="20" height="8" rx="1.5" fill="#f3a0bd"></rect><rect x="6" y="21" width="20" height="8" rx="1.5" fill="#86bdf0"></rect></svg><span>DebateAI</span></a></div><div class="relative min-h-0 flex-1"><div class="fade-bottom h-full w-full"><video id="app-stack" class="clip" data-start="0" data-duration="8.5" data-track-index="1" src="assets/video/side.mp4" muted playsinline></video></div></div><div class="grid gap-6 px-7 pb-7"><div class="swap"><p id="app-hint" class="text-baize-soft">Each turn adds a block here. The stronger your argument, the wider the block.</p><div id="app-avg"><p><span class="font-display text-4xl font-extrabold tabular-nums">4.8</span> average over 1 turn<span class="mt-1 block text-baize-soft">Wider is stronger, red is below 5. Click a block to find its turn.</span></p></div></div><div><h2 class="text-lg swap"><span id="app-p1">Your panel</span><span id="app-p2">Testing your argument</span><span id="app-p3">Who spoke last turn</span></h2><ul class="mt-3 grid gap-2"><li id="app-li0" class="flex items-center gap-3"><span id="app-dot0" class="h-4 w-4 rounded-[3px] border-2" aria-hidden="true" style="border-color: var(--color-lilac); background-color: var(--color-lilac);"></span>Argument Analyzer</li><li id="app-li1" class="flex items-center gap-3"><span id="app-dot1" class="h-4 w-4 rounded-[3px] border-2" aria-hidden="true" style="border-color: var(--color-sky); background-color: var(--color-sky);"></span>Evidence Researcher</li><li id="app-li2" class="flex items-center gap-3"><span id="app-dot2" class="h-4 w-4 rounded-[3px] border-2" aria-hidden="true" style="border-color: var(--color-rose); background-color: var(--color-rose);"></span>Socratic Questioner</li><li id="app-li3" class="flex items-center gap-3"><span id="app-dot3" class="h-4 w-4 rounded-[3px] border-2" aria-hidden="true" style="border-color: var(--color-brick); background-color: var(--color-brick);"></span>Devil’s Advocate</li></ul></div></div></aside><div id="app-chat" class="flex h-svh min-w-0 flex-col bg-chalk"><header class="flex shrink-0 items-center gap-4 border-b border-chalk-line px-5 py-3 sm:px-8 lg:py-5"><span class="lg:hidden"><a class="inline-flex items-center gap-2.5 font-display text-xl font-extrabold" aria-label="DebateAI home"  ><svg viewBox="0 0 32 32" class="h-8 w-8 shrink-0" aria-hidden="true"><rect x="6" y="3" width="20" height="8" rx="1.5" fill="#f6c63c"></rect><rect x="10" y="12" width="20" height="8" rx="1.5" fill="#f3a0bd"></rect><rect x="6" y="21" width="20" height="8" rx="1.5" fill="#86bdf0"></rect></svg></a></span><div class="min-w-0 flex-1"><h1 class="line-clamp-2 text-lg sm:text-2xl" title="Cities should ban private cars">Cities should ban private cars</h1><p class="text-base text-ink-soft"><span class="swap"><span id="app-t1">Turn 1, standard difficulty</span><span id="app-t2">Turn 2, standard difficulty</span></span></p></div><button type="button" class="link shrink-0 max-sm:hidden">Past debates</button><button type="button" class="link shrink-0 text-brick-deep disabled:opacity-50">End debate</button></header><main class="relative min-h-0 flex-1 overflow-hidden"><div id="app-open" class="absolute inset-0 flex flex-col" style="padding:32px 40px"><div class="my-auto"><h2 class="max-w-[14ch] text-[clamp(2rem,1.3rem+2.6vw,3.2rem)]">Make your opening case</h2><p class="mt-4 max-w-[50ch] text-lg text-ink-soft">Say whether you are for or against, and give your best reason. The panel takes it from there.</p><ul class="mt-6 grid justify-items-start gap-1"><li><button type="button" class="link py-1.5 text-left">Here is my opening case: </button></li><li><button type="button" class="link py-1.5 text-left">Start with the strongest argument against me.</button></li><li><button type="button" class="link py-1.5 text-left">What would I have to prove to win this?</button></li></ul></div></div><div class="mx-auto flex min-h-full w-full max-w-[52rem] flex-col px-5 py-8 sm:px-8"><div id="app-thread" class="grid gap-9"><div class="min-w-0 scroll-mt-6" data-turn="0"><div id="app-bubble" class="ml-auto w-fit max-w-[min(56ch,88%)] rounded-lg bg-butter px-5 py-3.5"><p class="whitespace-pre-wrap [overflow-wrap:anywhere]">Banning cars makes streets safer. Nobody I know even needs one any more.</p></div></div><div class="relative min-w-0 scroll-mt-6"><div id="app-wait" class="flex items-center gap-3 text-ink-soft"><span class="flex gap-1"><span class="wb h-4 w-4 rounded-[3px]" style="background-color:var(--color-lilac)"></span><span class="wb h-4 w-4 rounded-[3px]" style="background-color:var(--color-sky)"></span><span class="wb h-4 w-4 rounded-[3px]" style="background-color:var(--color-rose)"></span><span class="wb h-4 w-4 rounded-[3px]" style="background-color:var(--color-brick)"></span></span><span class="swap"><span id="app-w0">The panel is testing your argument</span><span id="app-w1">Argument Analyzer has reported back</span><span id="app-w2">Evidence Researcher has reported back</span><span id="app-w3">Socratic Questioner has reported back</span><span id="app-w4">Devil’s Advocate has reported back</span></span></div><div id="app-reply"><div class="prose-reply"><p>The safety point is strong, so lead with it. The second sentence hurts you: it swaps a city for your friends. Who is still driving, and what would they use instead?</p></div><div class="mt-5"><div class="flex flex-wrap gap-2"><button type="button" aria-expanded="true" id="app-chip" class="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-base font-bold bg-chalk-2"><span class="h-3.5 w-3.5 rounded-[3px]" aria-hidden="true" style="background-color: var(--color-lilac);"></span>Argument Analyzer<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down " id="app-chev" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><button type="button" aria-expanded="false" class="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-base font-bold bg-chalk-2 hover:bg-chalk-line"><span class="h-3.5 w-3.5 rounded-[3px]" aria-hidden="true" style="background-color: var(--color-sky);"></span>Evidence Researcher<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><button type="button" aria-expanded="false" class="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-base font-bold bg-chalk-2 hover:bg-chalk-line"><span class="h-3.5 w-3.5 rounded-[3px]" aria-hidden="true" style="background-color: var(--color-rose);"></span>Socratic Questioner<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><button type="button" aria-expanded="false" class="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-base font-bold bg-chalk-2 hover:bg-chalk-line"><span class="h-3.5 w-3.5 rounded-[3px]" aria-hidden="true" style="background-color: var(--color-brick);"></span>Devil’s Advocate<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down " aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div><div id="app-detail"><div class="mt-2 max-w-[72ch] rounded-lg bg-chalk-2 px-5 py-5"><section class="mt-6 first:mt-0"><h4 class="mb-2 text-lg">Argument strength: 4.8 out of 10</h4><dl class="grid gap-2.5"><div class="grid grid-cols-[5.5rem_1fr_2.25rem] items-center gap-3"><dt>Logic</dt><dd class="contents"><span class="h-4 rounded-[3px] bg-ink/10" aria-hidden="true"><span class="bar block h-full rounded-[3px] bg-brick" style="width: 43%;"></span></span><span class="text-right font-bold tabular-nums">4.3</span></dd></div><div class="grid grid-cols-[5.5rem_1fr_2.25rem] items-center gap-3"><dt>Evidence</dt><dd class="contents"><span class="h-4 rounded-[3px] bg-ink/10" aria-hidden="true"><span class="bar block h-full rounded-[3px] bg-brick" style="width: 41%;"></span></span><span class="text-right font-bold tabular-nums">4.1</span></dd></div><div class="grid grid-cols-[5.5rem_1fr_2.25rem] items-center gap-3"><dt>Clarity</dt><dd class="contents"><span class="h-4 rounded-[3px] bg-ink/10" aria-hidden="true"><span class="bar block h-full rounded-[3px] bg-ink" style="width: 72%;"></span></span><span class="text-right font-bold tabular-nums">7.2</span></dd></div><div class="grid grid-cols-[5.5rem_1fr_2.25rem] items-center gap-3"><dt>Nuance</dt><dd class="contents"><span class="h-4 rounded-[3px] bg-ink/10" aria-hidden="true"><span class="bar block h-full rounded-[3px] bg-brick" style="width: 36%;"></span></span><span class="text-right font-bold tabular-nums">3.6</span></dd></div></dl></section><section class="mt-6 first:mt-0"><h4 class="mb-2 text-lg">Fallacies</h4><ul class="grid gap-3"><li><strong id="app-mark">Hasty generalization.</strong> Everyone you know driving less is your circle, not a trend.</li></ul></section></div></div></div></div></div></div></div></main><div class="shrink-0 px-5 pb-5 pt-2 sm:px-8"><form class="mx-auto max-w-[48rem]"><div class="flex items-end gap-3"><div class="field relative mb-[5px] flex-1" id="app-field"><span id="app-ph">Write your argument</span><span id="app-typed"><span class="ch">B</span><span class="ch">a</span><span class="ch">n</span><span class="ch">n</span><span class="ch">i</span><span class="ch">n</span><span class="ch">g</span><span class="ch"> </span><span class="ch">c</span><span class="ch">a</span><span class="ch">r</span><span class="ch">s</span><span class="ch"> </span><span class="ch">m</span><span class="ch">a</span><span class="ch">k</span><span class="ch">e</span><span class="ch">s</span><span class="ch"> </span><span class="ch">s</span><span class="ch">t</span><span class="ch">r</span><span class="ch">e</span><span class="ch">e</span><span class="ch">t</span><span class="ch">s</span><span class="ch"> </span><span class="ch">s</span><span class="ch">a</span><span class="ch">f</span><span class="ch">e</span><span class="ch">r</span><span class="ch">.</span><span class="ch"> </span><span class="ch">N</span><span class="ch">o</span><span class="ch">b</span><span class="ch">o</span><span class="ch">d</span><span class="ch">y</span><span class="ch"> </span><span class="ch">I</span><span class="ch"> </span><span class="ch">k</span><span class="ch">n</span><span class="ch">o</span><span class="ch">w</span><span class="ch"> </span><span class="ch">e</span><span class="ch">v</span><span class="ch">e</span><span class="ch">n</span><span class="ch"> </span><span class="ch">n</span><span class="ch">e</span><span class="ch">e</span><span class="ch">d</span><span class="ch">s</span><span class="ch"> </span><span class="ch">o</span><span class="ch">n</span><span class="ch">e</span><span class="ch"> </span><span class="ch">a</span><span class="ch">n</span><span class="ch">y</span><span class="ch"> </span><span class="ch">m</span><span class="ch">o</span><span class="ch">r</span><span class="ch">e</span><span class="ch">.</span></span></div><button type="submit" id="app-send" class="btn min-h-[3.25rem]">Send</button></div><p class="mt-1.5 text-base text-ink-soft max-sm:hidden">Enter sends. Shift and Enter starts a new line.</p></form></div></div></div><svg id="app-cur" viewBox="0 0 24 24" width="30" height="30"><path d="M5 2.5v17l4.6-4.3 2.9 6.6 3-1.3-2.9-6.5h6.3z" fill="#0b2620" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+</div>
+<script>
+{
+const tl = gsap.timeline({ paused: true });
+// camera: `at(x, y, z)` puts app pixel (x, y) at the frame's top left, z times the 1.5x base scale
+const S = 1.5, at = (x, y, z) => ({ scale: S * z, x: -x * S * z, y: -y * S * z });
+const show = (id, t) => tl.set(id, { opacity: 1 }, t), hide = (id, t) => tl.set(id, { opacity: 0 }, t);
+const click = (id, t) => { tl.to("#app-cur", { scale: 0.82, duration: 0.07 }, t - 0.07); tl.to("#app-cur", { scale: 1, duration: 0.14 }, t); };
+gsap.set(["#app-avg", "#app-p2", "#app-p3", "#app-t2", "#app-bubble", "#app-wait", "#app-reply", "#app-detail", "#app-w1", "#app-w2", "#app-w3", "#app-w4", ".ch"], { opacity: 0 });
+
+// the chat panel slides in over the green the last scene left behind
+tl.fromTo("#app-cam", at(0, 0, 1), { ...at(432, 243, 1.51), duration: 0.6, ease: "power2.inOut" }, 0.15);
+tl.fromTo("#app-chat", { x: 900 }, { x: 0, duration: 0.5, ease: "expo.out" }, 0);
+tl.fromTo("#app-aside", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "none" }, 0);
+
+// type, then send
+tl.set("#app-ph", { opacity: 0 }, 0.4);
+tl.set(".ch", { opacity: 1, stagger: 0.0125 }, 0.4);
+tl.fromTo("#app-cur", { x: 1010, y: 520 }, { x: 1196, y: 638, duration: 0.55, ease: "power2.inOut" }, 0.85);
+click("#app-cur", 1.5);
+tl.to("#app-send", { y: 5, boxShadow: "0 0 0 #c2921a", duration: 0.05 }, 1.5);
+tl.to("#app-send", { y: 0, boxShadow: "0 5px 0 #c2921a", duration: 0.12 }, 1.58);
+tl.set(".ch", { opacity: 0 }, 1.56); show("#app-ph", 1.56);
+tl.to("#app-send", { opacity: 0.55, duration: 0.1 }, 1.7);
+tl.to("#app-open", { opacity: 0, duration: 0.1 }, 1.52);
+tl.fromTo("#app-bubble", { opacity: 0, y: 330 }, { opacity: 1, y: 0, duration: 0.42, ease: "expo.out", immediateRender: false }, 1.56);
+hide("#app-hint", 4.0); hide("#app-p1", 1.56); show("#app-p2", 1.56);
+tl.to("#app-cam", { ...at(0, 0, 1), duration: 0.5, ease: "power2.inOut" }, 1.55);
+tl.to("#app-cur", { x: 700, y: 470, duration: 0.7, ease: "power2.inOut" }, 1.9);
+
+// the panel works; each specialist reports on a beat
+show("#app-wait", 1.8);
+gsap.utils.toArray(".wb").forEach((el, i) => {
+  tl.to(el, { y: -5, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 7 }, 1.8 + i * 0.07);
+});
+// beat-grid: reports at 8.0, 8.5, 9.0, 9.5s of the film
+[0, 1, 2, 3].forEach((i) => {
+  const t = 2 + i * 0.5, c = ["#b9a5ee", "#86bdf0", "#f3a0bd", "#d9452c"][i];
+  tl.fromTo("#app-dot" + i, { backgroundColor: c }, { backgroundColor: "rgba(0,0,0,0)", duration: 0.01, immediateRender: false }, 1.56);
+  tl.fromTo("#app-li" + i, { color: "#eef3ee" }, { color: "#bfd9cd", duration: 0.01, immediateRender: false }, 1.56);
+  tl.to("#app-dot" + i, { backgroundColor: c, duration: 0.05 }, t);
+  tl.fromTo("#app-dot" + i, { scale: 1.9 }, { scale: 1, duration: 0.35, ease: "power3.out", immediateRender: false }, t);
+  tl.to("#app-li" + i, { color: "#eef3ee", duration: 0.05 }, t);
+  hide("#app-w" + i, t); show("#app-w" + (i + 1), t);
+});
+
+// beat-locked: 10.0s, the block lands red
+hide("#app-wait", 4.0); show("#app-reply", 4.0); show("#app-avg", 4.0);
+hide("#app-p2", 4.0); show("#app-p3", 4.0); hide("#app-t1", 4.0); show("#app-t2", 4.0);
+tl.to("#app-cur", { x: 560, y: 318, duration: 0.5, ease: "power2.inOut" }, 3.95);
+
+// open the analyzer's report
+click("#app-cur", 4.6);
+tl.to("#app-chip", { backgroundColor: "#0b2620", color: "#eef3ee", duration: 0.05 }, 4.6);
+tl.to("#app-chev", { rotation: 180, transformOrigin: "50% 50%", duration: 0.15 }, 4.6);
+tl.to("#app-detail", { opacity: 1, duration: 0.12 }, 4.62);
+tl.to("#app-thread", { y: -128, duration: 0.55, ease: "power2.inOut" }, 4.62);
+tl.to("#app-cam", { ...at(452, 130, 1.57), duration: 0.6, ease: "power2.inOut" }, 4.62);
+tl.to("#app-cur", { opacity: 0, duration: 0.15 }, 4.75);
+tl.fromTo(".bar", { scaleX: 0 }, { scaleX: 1, duration: 0.5, stagger: 0.07, ease: "power3.out" }, 4.75);
+tl.to("#app-mark", { backgroundSize: "100% 100%", duration: 0.35, ease: "power2.inOut" }, 5.7);
+
+// the panel leaves and uncovers the stack behind it
+tl.set("#app-aside", { opacity: 0 }, 8.0);
+tl.to("#app-chat", { x: 900, duration: 0.42, ease: "power3.in" }, 8.05);
+window.__timelines["app"] = tl;
+}
+</script>
+</template>

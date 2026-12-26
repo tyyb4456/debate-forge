@@ -1,0 +1,27 @@
+<template>
+<style>
+#root { position:absolute; inset:0; overflow:hidden; font-family:var(--font-sans); }
+
+#climb-vid { position:absolute; left:0; top:0; width:1920px; height:1080px; object-fit:cover; }
+#climb-light { background:radial-gradient(closest-side, rgb(255 244 220 / .32), rgb(255 244 220 / 0)); mix-blend-mode:soft-light; position:absolute; width:1500px; height:1500px; left:760px; top:-260px; opacity:.12; }
+#climb-copy { position:absolute; left:112px; top:0; bottom:0; width:800px; display:flex; align-items:center; }
+#climb-copy h2 { font-family:var(--font-display); font-weight:800; font-size:112px; line-height:1.04; color:var(--color-chalk); margin:0; text-wrap:initial; }
+.cw { display:inline-block; }
+
+</style>
+<div id="root" data-composition-id="climb" data-width="1920" data-height="1080">
+<video id="climb-vid" class="clip" data-start="0" data-duration="4.5" data-track-index="0" src="assets/video/climb.mp4" muted playsinline></video>
+<div id="climb-light" data-layout-allow-overflow></div>
+<div id="climb-copy"><h2><span class="cw">Then</span> <span class="cw">you</span> <span class="cw">rebuild</span> <span class="cw">it,</span> <span class="cw">one</span> <span class="cw">turn</span> <span class="cw">at</span> <span class="cw">a</span> <span class="cw">time</span></h2></div>
+</div>
+<script>
+{
+const tl = gsap.timeline({ paused: true });
+// blocks in the footage land at 15.5, 16.0 and 16.5s of the film (beat-grid)
+tl.fromTo(".cw", { opacity: 0.0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.07, ease: "power2.out" }, 0.55);
+// audio-reactive: the stage light follows the music's RMS, sampled every 0.1s
+[0.82, 0.16, 0.4, 0.48, 0.26, 0.88, 0.26, 0.56, 0.54, 0.24, 1, 0.5, 0.7, 0.36, 0.28, 0.88, 0.24, 0.38, 0.3, 0.58, 0.92, 0.2, 0.66, 0.44, 0.22, 0.2, 0.26, 0.64, 0.54, 0.28, 0, 0.3, 0.56, 0.16, 0.28, 0.42, 0.24, 0.36, 0.34, 0.4, 0.3, 0.22, 0.3, 0.36, 0.1].forEach((v, i) => tl.to("#climb-light", { opacity: 0.12 + v * 0.5, duration: 0.1, ease: "none" }, 0 + i * 0.1));
+window.__timelines["climb"] = tl;
+}
+</script>
+</template>
